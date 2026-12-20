@@ -11,6 +11,7 @@
     <!-- Firebase Libraries -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="firebase-config.js" onerror="window.__fbConfigMissing=true"></script>
 
     <!-- html2pdf Library សម្រាប់ Export ជា PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -624,10 +625,10 @@
 .conduct-eval-app .empty-state {text-align:center;padding:40px 16px;color:var(--ce-muted);}
 .conduct-eval-app .empty-state .big {font-size:36px;margin-bottom:8px;}
 @media print {
-/* លាក់ទាំងទំព័រ (រួមទាំង Sidebar និង Tab ដទៃទៀតរបស់ប្រព័ន្ធមេ) លើកលែងតែ #printArea */
-body * {visibility:hidden;}
-#printArea, #printArea * {visibility:visible;}
-#printArea {display:block !important;position:absolute;left:0;top:0;width:100%;}
+/* លាក់ទាំងទំព័រ (រួមទាំង Sidebar និង Tab ដទៃទៀតរបស់ប្រព័ន្ធមេ) លើកលែងតែ #printArea ពេលបោះពុម្ពរបាយការណ៍ឥរិយាបថ */
+body.printing-conduct-eval * {visibility:hidden;}
+body.printing-conduct-eval #printArea, body.printing-conduct-eval #printArea * {visibility:visible;}
+body.printing-conduct-eval #printArea {display:block !important;position:absolute;left:0;top:0;width:100%;}
 .conduct-eval-app .page {page-break-after:always;padding:14px 26px;}
 .conduct-eval-app .page:last-child {page-break-after:auto;}
 @page{margin:10mm;}
@@ -901,6 +902,465 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
 }
 .admin-report.show { display: block; }
 
+/* =====================================================================
+   HOME: TODAY'S SCHEDULE WIDGET
+   ===================================================================== */
+.home-today-card {
+    margin-top: 22px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.05);
+}
+.home-today-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.home-today-title { display: flex; align-items: center; gap: 10px; }
+.home-today-icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5); color: #059669;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.home-today-title h3 { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; }
+.home-today-title p { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
+.home-today-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.home-today-select {
+    width: auto !important; min-width: 118px; padding: 6px 10px !important;
+    font-size: 12.5px !important; border-radius: 10px !important; font-weight: 600;
+}
+.home-today-open {
+    border: none; background: #eef2ff; color: var(--primary);
+    padding: 7px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all .2s;
+}
+.home-today-open:hover { background: #e0e7ff; }
+.home-today-slots {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px;
+}
+.home-slot-pill {
+    border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+    background: #f8fafc; display: flex; flex-direction: column; gap: 4px; position: relative;
+    transition: transform .15s, box-shadow .15s;
+}
+.home-slot-pill.is-now {
+    background: #eef2ff; border-color: #6366f1;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.16);
+}
+.home-slot-time { font-size: 11.5px; font-weight: 700; color: var(--primary); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.home-slot-now-dot {
+    font-size: 10px; font-weight: 700; color: #fff; background: #ef4444;
+    padding: 1px 7px; border-radius: 20px; animation: ttPulse 1.8s infinite;
+}
+.home-slot-subj { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.home-slot-teacher { font-size: 11.5px; color: var(--text-muted); }
+
+/* =====================================================================
+   TIMETABLE SYSTEM — Modern, Real-World, Professional
+   ===================================================================== */
+@keyframes ttPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+}
+
+.tt-toolbar {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.tt-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.tt-views {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.tt-view-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .2s;
+    white-space: nowrap;
+}
+.tt-view-btn:hover { color: var(--text); background: rgba(255,255,255,0.6); }
+.tt-view-btn.active {
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.tt-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.tt-filters select {
+    width: auto !important;
+    min-width: 130px;
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.85rem !important;
+    font-weight: 600;
+}
+
+.tt-actions-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.tt-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .18s;
+    white-space: nowrap;
+}
+.tt-btn:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateY(-1px); }
+.tt-btn.primary { background: var(--primary-gradient); color: #fff; border-color: transparent; box-shadow: 0 3px 10px rgba(79,70,229,0.25); }
+.tt-btn.primary:hover { opacity: 0.95; }
+.tt-btn.edit-active { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
+.tt-btn.success { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.tt-btn.danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+/* KPI Summary Strip */
+.tt-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.tt-kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+}
+.tt-kpi-card.clickable { cursor: pointer; transition: border-color .2s, transform .2s; }
+.tt-kpi-card.clickable:hover { border-color: var(--primary); transform: translateY(-1px); }
+.tt-kpi-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 1.15rem;
+}
+.tt-kpi-icon.indigo { background: #eef2ff; color: #4f46e5; }
+.tt-kpi-icon.emerald { background: #ecfdf5; color: #059669; }
+.tt-kpi-icon.sky { background: #e0f2fe; color: #0284c7; }
+.tt-kpi-icon.amber { background: #fef3c7; color: #d97706; }
+.tt-kpi-icon.rose { background: #ffe4e6; color: #e11d48; }
+.tt-kpi-meta { min-width: 0; flex: 1; }
+.tt-kpi-label { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
+.tt-kpi-val { font-size: 0.96rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.tt-kpi-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Weekly Matrix Grid */
+.tt-matrix-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-md);
+    overflow-x: auto;
+    margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
+}
+.tt-matrix {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 780px;
+    table-layout: fixed;
+}
+.tt-matrix th, .tt-matrix td {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 8px;
+    vertical-align: top;
+    white-space: normal;
+}
+.tt-matrix th:last-child, .tt-matrix td:last-child { border-right: none; }
+.tt-matrix tr:last-child td { border-bottom: none; }
+.tt-matrix thead th {
+    background: #f8fafc;
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 11px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+.tt-matrix thead th.tt-col-time { width: 118px; text-align: center; }
+.tt-matrix thead th.is-today {
+    background: #eef2ff;
+    color: var(--primary);
+    box-shadow: inset 0 -3px 0 var(--primary);
+}
+.tt-matrix td.tt-time-cell {
+    background: #f8fafc;
+    text-align: center;
+    vertical-align: middle;
+    padding: 8px 6px;
+}
+.tt-matrix tr.is-now-row td.tt-time-cell {
+    background: #eef2ff;
+}
+.tt-period-name { font-size: 0.78rem; font-weight: 700; color: var(--text); }
+.tt-period-time { font-size: 0.76rem; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+.tt-shift-pill {
+    display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 99px;
+    font-size: 0.66rem; font-weight: 700;
+}
+.tt-shift-pill.morning { background: #fef3c7; color: #b45309; }
+.tt-shift-pill.afternoon { background: #e0f2fe; color: #0369a1; }
+
+.tt-matrix tr.tt-shift-divider td {
+    background: #f1f5f9;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 12px;
+    letter-spacing: 0.01em;
+}
+.tt-matrix tr.tt-break-row td {
+    background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 8px, #f1f5f9 8px, #f1f5f9 16px);
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 5px 8px;
+}
+.tt-cell {
+    background: #ffffff;
+    min-height: 74px;
+    transition: background .15s;
+}
+.tt-cell.is-today { background: #fafbff; }
+.tt-cell.is-now { background: #eef2ff; }
+.tt-cell-empty {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
+    font-size: 0.78rem;
+}
+.tt-cell-add-btn {
+    width: 100%; min-height: 58px;
+    border: 1.5px dashed #cbd5e1; border-radius: 10px;
+    background: transparent; color: #64748b; font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+    transition: all .15s;
+}
+.tt-cell-add-btn:hover { border-color: var(--primary); color: var(--primary); background: #eef2ff; }
+
+/* Subject Slot Card inside Matrix */
+.tt-slot-card {
+    border-radius: 11px;
+    padding: 8px 9px;
+    border-left: 4px solid var(--slot-accent, #4f46e5);
+    background: var(--slot-bg, #eef2ff);
+    text-align: left;
+    position: relative;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    margin-bottom: 5px;
+}
+.tt-slot-card:last-child { margin-bottom: 0; }
+.tt-slot-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.08); }
+.tt-slot-card.has-conflict { outline: 2px solid #ef4444; }
+.tt-slot-subj { font-size: 0.82rem; font-weight: 700; color: #0f172a; line-height: 1.3; }
+.tt-slot-teacher { font-size: 0.74rem; color: #475569; margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+.tt-slot-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; align-items: center; }
+.tt-tag {
+    font-size: 0.66rem; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+    background: rgba(255,255,255,0.8); color: #334155;
+}
+.tt-tag.conflict { background: #fee2e2; color: #b91c1c; }
+.tt-tag.now { background: #ef4444; color: #fff; animation: ttPulse 1.8s infinite; }
+.tt-slot-mini-actions {
+    display: flex; gap: 4px; margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(15,23,42,0.1);
+}
+.tt-mini-btn {
+    border: none; background: rgba(255,255,255,0.88); color: #334155;
+    padding: 3px 7px; border-radius: 6px; font-size: 0.68rem; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+}
+.tt-mini-btn:hover { background: #fff; color: var(--primary); }
+.tt-mini-btn.del:hover { color: #dc2626; }
+
+/* Daily View (Timeline Cards) */
+.tt-day-pills {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.tt-day-pill {
+    flex: 1; min-width: 78px;
+    padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card-bg); color: var(--text-muted); font-weight: 700; font-size: 0.84rem;
+    cursor: pointer; text-align: center; transition: all .18s;
+}
+.tt-day-pill:hover { border-color: var(--primary); color: var(--primary); }
+.tt-day-pill.active { background: var(--primary-gradient); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(79,70,229,0.28); }
+.tt-day-pill.is-today:not(.active) { border-color: #6366f1; color: var(--primary); background: #eef2ff; }
+.tt-day-pill small { display: block; font-size: 0.68rem; font-weight: 500; opacity: 0.85; margin-top: 2px; }
+
+.tt-daily-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.tt-daily-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--slot-accent, var(--primary));
+    border-radius: 16px;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+}
+.tt-daily-card.is-now { background: #f5f3ff; border-color: #6366f1; box-shadow: 0 6px 20px rgba(79,70,229,0.12); }
+.tt-daily-timebox {
+    min-width: 115px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #f8fafc;
+    text-align: center;
+}
+.tt-daily-timebox strong { display: block; font-size: 0.9rem; color: var(--primary); }
+.tt-daily-timebox span { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+.tt-daily-main { flex: 1; min-width: 180px; }
+.tt-daily-subj { font-size: 1rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tt-daily-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.tt-daily-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* Subject Summary Legend */
+.tt-summary-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+}
+.tt-summary-title { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.tt-subject-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tt-subject-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 600;
+    background: var(--slot-bg, #f1f5f9); border: 1px solid rgba(15,23,42,0.08); color: #0f172a;
+}
+.tt-subject-chip b {
+    background: #fff; color: var(--primary); padding: 1px 6px; border-radius: 99px; font-size: 0.72rem;
+}
+
+/* Timetable Modals */
+.tt-modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.62);
+    z-index: 10002; align-items: center; justify-content: center; padding: 14px; overflow-y: auto;
+}
+.tt-modal-card {
+    background: #fff; border-radius: 20px; width: 100%; max-width: 500px;
+    padding: 22px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.28); margin: auto;
+    max-height: 92vh; overflow-y: auto;
+}
+.tt-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.tt-modal-head h3 { font-size: 1.08rem; font-weight: 700; color: var(--text); margin: 0; }
+.tt-modal-close {
+    width: 32px; height: 32px; border-radius: 10px; border: none; background: #f1f5f9;
+    color: var(--text-muted); font-size: 1rem; cursor: pointer; font-weight: 700;
+}
+.tt-modal-close:hover { background: #e2e8f0; color: var(--text); }
+.tt-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tt-form-full { grid-column: 1 / -1; }
+.tt-preset-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tt-preset-pill {
+    border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+    padding: 4px 9px; border-radius: 8px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+}
+.tt-preset-pill:hover, .tt-preset-pill.active { background: #eef2ff; border-color: var(--primary); color: var(--primary); }
+.tt-conflict-alert {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+    border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; line-height: 1.5; margin-top: 10px;
+}
+.tt-info-hint {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+    border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; margin-top: 8px;
+}
+
+/* Official Timetable Print Sheet */
+#timetablePrintArea { display: none; }
+.tt-print-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    margin-bottom: 10px; border-bottom: 2px solid #1e293b; padding-bottom: 8px;
+}
+.tt-print-motto { text-align: center; font-size: 11px; font-weight: 700; line-height: 1.5; }
+.tt-print-school { display: flex; align-items: center; gap: 10px; }
+.tt-print-school img { width: 46px; height: 46px; object-fit: contain; }
+.tt-print-title { text-align: center; margin: 6px 0 10px; }
+.tt-print-title h2 { font-size: 15px; font-weight: 800; color: #0f172a; margin: 0; }
+.tt-print-title p { font-size: 11px; color: #334155; margin: 2px 0 0; }
+.tt-print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tt-print-table th, .tt-print-table td {
+    border: 1px solid #334155 !important; padding: 5px 4px !important;
+    font-size: 10px !important; text-align: center; vertical-align: middle; white-space: normal !important;
+}
+.tt-print-table th { background: #e2e8f0 !important; color: #0f172a !important; font-weight: 700; }
+.tt-print-sign {
+    display: flex; justify-content: space-between; margin-top: 18px; padding: 0 28px;
+    font-size: 11px; text-align: center; line-height: 1.7;
+}
+
+@media print {
+    body.printing-timetable * { visibility: hidden; }
+    body.printing-timetable #timetablePrintArea,
+    body.printing-timetable #timetablePrintArea * { visibility: visible; }
+    body.printing-timetable #timetablePrintArea {
+        display: block !important; position: absolute; left: 0; top: 0; width: 100%;
+        background: #fff; color: #000; padding: 4mm;
+    }
+    body.printing-timetable .tt-print-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+@media (max-width: 720px) {
+    .tt-form-grid { grid-template-columns: 1fr; }
+    .tt-toolbar { padding: 11px 12px; }
+    .tt-kpi-grid { grid-template-columns: 1fr 1fr; }
+}
+
 </style>
 </head>
 <body class="mode-home">
@@ -1042,6 +1502,31 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
                 <p>ព័ត៌មានសាលា Logo និងទិន្នន័យ</p>
                 <span class="home-card-go"><span class="home-card-count"></span></span>
             </button>
+        </div>
+
+        <!-- Home: Today's Live Timetable Widget -->
+        <div class="home-today-card" id="home-today-card">
+            <div class="home-today-head">
+                <div class="home-today-title">
+                    <div class="home-today-icon">📅</div>
+                    <div>
+                        <h3 id="home-today-heading">កាលវិភាគសិក្សាថ្ងៃនេះ</h3>
+                        <p id="home-today-sub">កំពុងផ្ទុកកាលវិភាគ...</p>
+                    </div>
+                </div>
+                <div class="home-today-actions">
+                    <select id="home-today-class" class="home-today-select" onchange="renderHomeTodaySchedule()">
+                        <option value="7A">ថ្នាក់ 7A</option>
+                        <option value="7B">ថ្នាក់ 7B</option>
+                        <option value="8A">ថ្នាក់ 8A</option>
+                        <option value="8B">ថ្នាក់ 8B</option>
+                        <option value="9A">ថ្នាក់ 9A</option>
+                        <option value="9B">ថ្នាក់ 9B</option>
+                    </select>
+                    <button type="button" class="home-today-open" onclick="openTimetableFromHome()">📅 មើលកាលវិភាគពេញ ›</button>
+                </div>
+            </div>
+            <div class="home-today-slots" id="home-today-slots"></div>
         </div>
     </div>
 
@@ -1397,36 +1882,69 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
         <div id="subjectTeachersContainer" class="card-grid"></div>
     </div>
 
-    <!-- TAB 8: TIMETABLE -->
+    <!-- TAB 8: TIMETABLE (Modern Integrated System) -->
     <div id="tab-timetable" class="section">
-        <div class="section-header">
-            <h3 class="section-title">កាលវិភាគសិក្សាប្រចាំសប្ដាហ៍</h3>
-            <div class="select-wrapper-group">
-                <select id="timetable-class" class="select-box" onchange="renderTimetable()">
-                    <option value="7A">ថ្នាក់ 7A</option>
-                    <option value="7B">ថ្នាក់ 7B</option>
-                    <option value="8A">ថ្នាក់ 8A</option>
-                    <option value="8B">ថ្នាក់ 8B</option>
-                    <option value="9A">ថ្នាក់ 9A</option>
-                    <option value="9B">ថ្នាក់ 9B</option>
-                </select>
+        <div class="section-header" style="margin-bottom: 0.9rem;">
+            <div>
+                <h3 class="section-title">📅 ប្រព័ន្ធគ្រប់គ្រងកាលវិភាគសិក្សា</h3>
+                <div id="tt-subtitle" style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">កាលវិភាគស្តង់ដារ ប្រចាំសប្តាហ៍ និងប្រចាំថ្ងៃ</div>
+            </div>
+            <div class="tt-actions-bar">
+                <button type="button" class="tt-btn admin-only" id="tt-edit-mode-btn" onclick="toggleTimetableEditMode()">✏️ កែសម្រួលកាលវិភាគ</button>
+                <button type="button" class="tt-btn primary admin-only" onclick="openTimetableSlotModal()">➕ បន្ថែមម៉ោង</button>
+                <button type="button" class="tt-btn admin-only" onclick="openTimetableCopyModal()">📋 ចម្លង</button>
+                <button type="button" class="tt-btn admin-only" onclick="openTimetablePeriodsModal()">⚙️ ម៉ោងសិក្សា</button>
+                <button type="button" class="tt-btn" onclick="printTimetable()">🖨️ បោះពុម្ព / PDF</button>
             </div>
         </div>
-        
-        <div class="schedule-nav-header">
-            <button class="day-nav-btn" onclick="changeTimetableDay(-1)"><i class="fas fa-chevron-left"></i></button>
-            <div style="font-size: 1rem; font-weight: bold; color: var(--primary);" id="displayScheduleDay">កាលវិភាគ៖ ថ្ងៃច័ន្ទ</div>
-            <button class="day-nav-btn" onclick="changeTimetableDay(1)"><i class="fas fa-chevron-right"></i></button>
+
+        <!-- View Switcher & Filters -->
+        <div class="tt-toolbar">
+            <div class="tt-toolbar-row">
+                <div class="tt-views" role="tablist">
+                    <button type="button" class="tt-view-btn active" data-tt-view="weekly" onclick="setTimetableView('weekly')">📅 តារាងសប្តាហ៍</button>
+                    <button type="button" class="tt-view-btn" data-tt-view="daily" onclick="setTimetableView('daily')">📱 ប្រចាំថ្ងៃ</button>
+                    <button type="button" class="tt-view-btn" data-tt-view="teacher" onclick="setTimetableView('teacher')">👨‍🏫 តាមគ្រូបង្រៀន</button>
+                    <button type="button" class="tt-view-btn" id="tt-view-master-btn" data-tt-view="master" onclick="setTimetableView('master')">🏫 ទូទាំងសាលា</button>
+                </div>
+
+                <div class="tt-filters">
+                    <select id="timetable-class" class="select-box" onchange="renderTimetable()" title="ជ្រើសរើសថ្នាក់">
+                        <option value="7A">ថ្នាក់ 7A</option>
+                        <option value="7B">ថ្នាក់ 7B</option>
+                        <option value="8A">ថ្នាក់ 8A</option>
+                        <option value="8B">ថ្នាក់ 8B</option>
+                        <option value="9A">ថ្នាក់ 9A</option>
+                        <option value="9B">ថ្នាក់ 9B</option>
+                    </select>
+                    <select id="tt-teacher-filter" class="select-box" style="display:none;" onchange="renderTimetable()" title="ជ្រើសរើសគ្រូបង្រៀន">
+                        <option value="">-- ជ្រើសរើសគ្រូបង្រៀន --</option>
+                    </select>
+                    <select id="tt-master-day" class="select-box" style="display:none;" onchange="renderTimetable()" title="ជ្រើសរើសថ្ងៃ">
+                        <option value="ច័ន្ទ">ថ្ងៃច័ន្ទ</option>
+                        <option value="អង្គារ">ថ្ងៃអង្គារ</option>
+                        <option value="ពុធ">ថ្ងៃពុធ</option>
+                        <option value="ព្រហស្បតិ៍">ថ្ងៃព្រហស្បតិ៍</option>
+                        <option value="សុក្រ">ថ្ងៃសុក្រ</option>
+                        <option value="សៅរ៍">ថ្ងៃសៅរ៍</option>
+                    </select>
+                    <select id="tt-shift-filter" class="select-box" onchange="renderTimetable()" title="តម្រងវេនសិក្សា">
+                        <option value="all">☀️🌙 គ្រប់វេន</option>
+                        <option value="morning">☀️ វេនព្រឹក</option>
+                        <option value="afternoon">🌙 វេនរសៀល</option>
+                    </select>
+                </div>
+            </div>
         </div>
 
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr><th>ម៉ោង</th><th>មុខវិជ្ជា</th><th>គ្រូបង្រៀន</th></tr>
-                </thead>
-                <tbody id="timetableTable"></tbody>
-            </table>
-        </div>
+        <!-- KPI Summary Strip -->
+        <div class="tt-kpi-grid" id="tt-kpi-grid"></div>
+
+        <!-- Main Timetable Content (Weekly Matrix / Daily Timeline / Teacher / Master) -->
+        <div id="tt-main-view"></div>
+
+        <!-- Subject Breakdown Summary -->
+        <div class="tt-summary-box" id="tt-summary-box" style="display:none;"></div>
     </div>
 
     <!-- TAB: EMBEDDED SYSTEM — ប្រព័ន្ធវាយតម្លៃបំណិននិងចរិយាសម្បទា-->
@@ -1665,7 +2183,14 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
 
         <!-- 3. Timetable -->
         <div class="search-card" style="margin-bottom:1.25rem;">
-            <h3 style="margin-bottom:12px;">📅 កាលវិភាគ (តាមថ្នាក់ + ថ្ងៃ)</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <h3 style="margin:0;">📅 កាលវិភាគ (តាមថ្នាក់ + ថ្ងៃ)</h3>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="tt-btn" onclick="openTimetablePeriodsModal()">⚙️ កំណត់ម៉ោងសិក្សា</button>
+                    <button type="button" class="tt-btn" onclick="openTimetableCopyModal()">📋 ចម្លងកាលវិភាគ</button>
+                    <button type="button" class="tt-btn primary" onclick="goToTimetableEditor()">📅 បើកតារាងកាលវិភាគពេញ</button>
+                </div>
+            </div>
             <div class="control-panel">
                 <div class="form-group">
                     <label>ថ្ងៃ៖</label>
@@ -1679,12 +2204,15 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>ម៉ោង៖</label>
-                    <input type="text" id="de-timetable-time" placeholder="ឧ. 07:00-08:00">
+                    <label>ម៉ោងស្តង់ដារ ឬ កំណត់ផ្ទាល់៖</label>
+                    <select id="de-timetable-preset" onchange="onDePeriodPresetChange()">
+                        <option value="">-- ជ្រើសម៉ោងសិក្សា --</option>
+                    </select>
+                    <input type="text" id="de-timetable-time" placeholder="ឧ. 07:00-07:50" style="margin-top:4px;">
                 </div>
                 <div class="form-group">
-                    <label>មុខវិជ្ជា៖</label>
-                    <select id="de-timetable-subject">
+                    <label>មុខវិជ្ជា / សកម្មភាព៖</label>
+                    <select id="de-timetable-subject" onchange="onDeTimetableSubjectChange()">
                         <option value="">-- ជ្រើសរើសមុខវិជ្ជា --</option>
                     </select>
                 </div>
@@ -1693,6 +2221,10 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
                     <select id="de-timetable-teacher">
                         <option value="">-- ជ្រើសរើសគ្រូ --</option>
                     </select>
+                </div>
+                <div class="form-group">
+                    <label>បន្ទប់ (បើមាន)៖</label>
+                    <input type="text" id="de-timetable-room" placeholder="ឧ. បន្ទប់ 01">
                 </div>
                 <button class="btn-action btn-success" onclick="addTimetableSlot()">➕ បន្ថែមម៉ោង</button>
             </div>
@@ -1705,6 +2237,7 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
                             <th>ម៉ោង</th>
                             <th>មុខវិជ្ជា</th>
                             <th>គ្រូបង្រៀន</th>
+                            <th>បន្ទប់</th>
                             <th>សកម្មភាព</th>
                         </tr>
                     </thead>
@@ -1869,22 +2402,19 @@ function getUnifiedStudents() {
 }
 
     // --- FIREBASE CONFIG ---
-const firebaseConfig = {
-  apiKey: "AIzaSyBxGMMqlZb56vjpozo8soT1byJ9GXvuFu0",
-  authDomain: "sotip-system.firebaseapp.com",
-  databaseURL: "https://sotip-system-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "sotip-system",
-  storageBucket: "sotip-system.firebasestorage.app",
-  messagingSenderId: "854683691449",
-  appId: "1:854683691449:web:077df2e0ea512045856e68"
-};
+    // អានការកំណត់ពី firebase-config.js (ស្ថិតក្នុង .gitignore ដើម្បីកុំឱ្យ Push ឡើង GitHub)
+    const activeFirebaseConfig = (typeof firebaseConfig !== 'undefined' && firebaseConfig && firebaseConfig.apiKey && firebaseConfig.databaseURL)
+        ? firebaseConfig
+        : null;
 
     let db = null;
     let isFirebaseConnected = false;
 
     try {
-        if (typeof firebase !== 'undefined') {
-            firebase.initializeApp(firebaseConfig);
+        if (typeof firebase !== 'undefined' && activeFirebaseConfig) {
+            if (!firebase.apps || !firebase.apps.length) {
+                firebase.initializeApp(activeFirebaseConfig);
+            }
             db = firebase.database();
         }
     } catch (e) {
@@ -1930,13 +2460,15 @@ const firebaseConfig = {
             document.getElementById('manage-class-select'),
             document.getElementById('subjectTeacherClassFilter'),
             document.getElementById('data-entry-class'),
-            document.getElementById('timetable-class')
+            document.getElementById('timetable-class'),
+            document.getElementById('home-today-class')
         ];
 
         const homeroomNavBtn = document.getElementById('btn-nav-homeroom');
         const studentsManageNavBtn = document.getElementById('btn-nav-students-manage');
         const dataEntryNavBtn = document.getElementById('btn-nav-data-entry');
         const dataEntryCat = document.getElementById('admin-data-category');
+        const masterViewBtn = document.getElementById('tt-view-master-btn');
 
         if (role === 'teacher') {
             classDropdowns.forEach(dropdown => {
@@ -1951,6 +2483,9 @@ const firebaseConfig = {
             if (studentsManageNavBtn) studentsManageNavBtn.style.display = 'flex';
             if (dataEntryNavBtn) dataEntryNavBtn.style.display = 'none';
             if (dataEntryCat) dataEntryCat.style.display = 'none';
+            if (masterViewBtn) masterViewBtn.style.display = 'none';
+            if (typeof ttViewMode !== 'undefined' && ttViewMode === 'master') ttViewMode = 'weekly';
+            ttEditMode = false;
         } else if (role === 'admin') {
             classDropdowns.forEach(dropdown => {
                 if (dropdown) dropdown.disabled = false;
@@ -1960,6 +2495,7 @@ const firebaseConfig = {
             if (studentsManageNavBtn) studentsManageNavBtn.style.display = 'none';
             if (dataEntryNavBtn) dataEntryNavBtn.style.display = 'flex';
             if (dataEntryCat) dataEntryCat.style.display = 'block';
+            if (masterViewBtn) masterViewBtn.style.display = 'inline-flex';
         } else {
             // Director or other
             classDropdowns.forEach(dropdown => {
@@ -1969,6 +2505,8 @@ const firebaseConfig = {
             if (studentsManageNavBtn) studentsManageNavBtn.style.display = 'flex';
             if (dataEntryNavBtn) dataEntryNavBtn.style.display = 'none';
             if (dataEntryCat) dataEntryCat.style.display = 'none';
+            if (masterViewBtn) masterViewBtn.style.display = 'inline-flex';
+            ttEditMode = false;
         }
         renderHome();
     }
@@ -2016,6 +2554,8 @@ const firebaseConfig = {
 
                         if (role === 'admin') {
                             if (!isAdmin) toggleAdminModeForce(true);
+                        } else if (isAdmin) {
+                            toggleAdminModeForce(false);
                         }
                         
                         populateStudentDropdown();
@@ -2037,6 +2577,7 @@ const firebaseConfig = {
                 applyRolePermissions(role, classNum);
 
                 if (role === 'admin') toggleAdminModeForce(true);
+                else if (isAdmin) toggleAdminModeForce(false);
 
                 populateStudentDropdown();
                 loadDailyData();
@@ -2061,6 +2602,10 @@ const firebaseConfig = {
         if (dataCat) dataCat.style.display = isAdmin ? 'block' : 'none';
         const dataBtn = document.getElementById('btn-nav-data-entry');
         if (dataBtn) dataBtn.style.display = (isAdmin && window.innerWidth > 900) ? 'flex' : 'none';
+        if (!isAdmin && typeof ttEditMode !== 'undefined') ttEditMode = false;
+        if (document.getElementById('tab-timetable')?.classList.contains('active') && typeof renderTimetable === 'function') {
+            renderTimetable();
+        }
         renderHome();
     }
 
@@ -2146,7 +2691,12 @@ const firebaseConfig = {
         if(!db) {
             const loadingText = document.getElementById('loading-text');
             if (loadingText) {
-                loadingText.innerHTML = '❌ មិនអាចទាក់ទងបណ្ណាល័យ Firebase បានទេ!<br><small style="color:red;">សូមពិនិត្យមើលសេវា Internet របស់អ្នក ឬចុចប៊ូតុងខាងក្រោម។</small>';
+                loadingText.innerHTML = '⚠️ មិនទាន់ភ្ជាប់ Firebase (ដំណើរការក្នុងមុខងារ Local/Offline)<br><small style="color:#64748b;">សូមបំពេញ <code>firebase-config.js</code> ដើម្បីភ្ជាប់ទិន្នន័យលើ Cloud</small>';
+            }
+            const btnSkip = document.getElementById('btn-skip');
+            if (btnSkip) btnSkip.style.display = 'inline-block';
+            if (typeof initConductEval === 'function') {
+                try { initConductEval(); } catch(e) { console.error('initConductEval error:', e); }
             }
             return;
         }
@@ -2196,6 +2746,9 @@ const firebaseConfig = {
                 schoolInfo = { name: data.settings.school.name || '', logo: data.settings.school.logo || '' };
                 saveBrandingCache();
                 applyBranding();
+            }
+            if (data.settings && data.settings.timetable) {
+                applyTimetableSettingsData(data.settings.timetable);
             }
             hideLoading();
             populateStudentDropdown();
@@ -2296,6 +2849,7 @@ const firebaseConfig = {
                 const cnt = card.querySelector('.home-card-count');
                 if (cnt) cnt.textContent = n + ' មុខងារ';
             });
+            renderHomeTodaySchedule();
         } catch (e) {
             console.error('renderHome error:', e);
         }
@@ -2697,6 +3251,9 @@ const firebaseConfig = {
         const ce = (typeof conductEvalData !== 'undefined' && conductEvalData) ? conductEvalData : {};
         const orphanCe = Object.keys(ce).filter(k => !ids.has(String(k))).length;
         L.push('🌟 ឥរិយាបថ៖ ' + Object.keys(ce).length + ' សិស្ស' + (orphanCe ? ' · ⚠️ ' + orphanCe + ' មិនមានក្នុងបញ្ជីសិស្ស' : ' · ✅ ត្រូវគ្នាទាំងអស់'));
+        const ttTotal = (globalData.timetable || []).length;
+        const ttConf = detectAllTimetableConflicts();
+        L.push('📅 កាលវិភាគ៖ ' + ttTotal + ' ម៉ោង' + (ttConf.list.length ? ' · ⚠️ ជាន់ម៉ោង ' + ttConf.list.length + ' ករណី' : ' · ✅ គ្មានការជាន់ម៉ោង'));
         showAdminReport(L.join('\n'));
     }
 
@@ -3708,63 +4265,1377 @@ function renderStudents() {
         `).join('');
     }
 
-    function changeTimetableDay(direction) {
-        currentDayIndex = (currentDayIndex + direction + 7) % 7;
+    // ==================== TIMETABLE SYSTEM (MODERN INTEGRATED ENGINE) ====================
+    const TT_SCHOOL_DAYS = ['ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
+    const DEFAULT_TIMETABLE_PERIODS = [
+        { label: 'ម៉ោងទី១', time: '07:00-07:50', shift: 'morning' },
+        { label: 'ម៉ោងទី២', time: '07:55-08:45', shift: 'morning' },
+        { label: 'ម៉ោងទី៣', time: '09:00-09:50', shift: 'morning' },
+        { label: 'ម៉ោងទី៤', time: '09:55-10:45', shift: 'morning' },
+        { label: 'ម៉ោងទី៥', time: '10:50-11:40', shift: 'morning' },
+        { label: 'ម៉ោងទី៦ (រសៀល)', time: '13:00-13:50', shift: 'afternoon' },
+        { label: 'ម៉ោងទី៧ (រសៀល)', time: '13:55-14:45', shift: 'afternoon' },
+        { label: 'ម៉ោងទី៨ (រសៀល)', time: '15:00-15:50', shift: 'afternoon' },
+        { label: 'ម៉ោងទី៩ (រសៀល)', time: '15:55-16:45', shift: 'afternoon' }
+    ];
+
+    let timetableSettings = {
+        academicYear: '2025-2026',
+        periods: DEFAULT_TIMETABLE_PERIODS.map(p => ({ ...p }))
+    };
+    let ttViewMode = 'weekly'; // weekly | daily | teacher | master
+    let ttEditMode = false;
+    let ttSelectedDay = TT_SCHOOL_DAYS.includes(khmerDays[new Date().getDay()]) ? khmerDays[new Date().getDay()] : 'ច័ន្ទ';
+
+    const SUBJECT_COLOR_MAP = [
+        { keys: ['ខ្មែរ'], accent: '#e11d48', bg: '#fff1f2' },
+        { keys: ['គណិត'], accent: '#4f46e5', bg: '#eef2ff' },
+        { keys: ['រូប'], accent: '#0284c7', bg: '#e0f2fe' },
+        { keys: ['គីមី'], accent: '#059669', bg: '#ecfdf5' },
+        { keys: ['ជីវ'], accent: '#16a34a', bg: '#f0fdf4' },
+        { keys: ['ផែនដី'], accent: '#0d9488', bg: '#f0fdfa' },
+        { keys: ['អង់គ្លេស', 'បរទេស'], accent: '#7c3aed', bg: '#f5f3ff' },
+        { keys: ['ប្រវត្តិ'], accent: '#d97706', bg: '#fffbeb' },
+        { keys: ['ភូមិ'], accent: '#b45309', bg: '#fef3c7' },
+        { keys: ['ពលរដ្ឋ', 'សីលធម៌'], accent: '#0891b2', bg: '#ecfeff' },
+        { keys: ['កុំព្យូទ័រ', 'ព័ត៌មាន', 'ICT'], accent: '#2563eb', bg: '#eff6ff' },
+        { keys: ['កីឡា', 'អប់រំកាយ'], accent: '#ea580c', bg: '#fff7ed' },
+        { keys: ['សិល្បៈ', 'គំនូរ', 'តន្ត្រី'], accent: '#db2777', bg: '#fdf2f8' },
+        { keys: ['គោរពទង់ជាតិ', 'ប្រជុំ'], accent: '#ca8a04', bg: '#fefce8' }
+    ];
+
+    function escTtHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function toLatinDigits(s) {
+        const km = '០១២៣៤៥៦៧៨៩';
+        return String(s || '').replace(/[០-៩]/g, ch => String(km.indexOf(ch)));
+    }
+
+    function parseTimeRange(raw) {
+        const clean = toLatinDigits(raw).replace(/\s+/g, '').replace(/[–—~]/g, '-');
+        const m = clean.match(/^(\d{1,2})[:h.](\d{2})-(\d{1,2})[:h.](\d{2})$/);
+        if (!m) {
+            const single = clean.match(/^(\d{1,2})[:h.](\d{2})/);
+            if (!single) return { startMin: 9999, endMin: 9999, formatted: String(raw || '').trim(), startStr: '', endStr: '', shift: 'morning', valid: false };
+            const sh = Math.min(23, parseInt(single[1], 10));
+            const sm = Math.min(59, parseInt(single[2], 10));
+            const startMin = sh * 60 + sm;
+            return {
+                startMin,
+                endMin: startMin + 50,
+                formatted: String(raw || '').trim(),
+                startStr: String(sh).padStart(2, '0') + ':' + String(sm).padStart(2, '0'),
+                endStr: '',
+                shift: startMin >= 12 * 60 ? 'afternoon' : 'morning',
+                valid: false
+            };
+        }
+        const sh = Math.min(23, parseInt(m[1], 10));
+        const sm = Math.min(59, parseInt(m[2], 10));
+        const eh = Math.min(23, parseInt(m[3], 10));
+        const em = Math.min(59, parseInt(m[4], 10));
+        const startMin = sh * 60 + sm;
+        const endMin = eh * 60 + em;
+        const startStr = String(sh).padStart(2, '0') + ':' + String(sm).padStart(2, '0');
+        const endStr = String(eh).padStart(2, '0') + ':' + String(em).padStart(2, '0');
+        return {
+            startMin,
+            endMin: endMin > startMin ? endMin : startMin + 50,
+            formatted: startStr + '-' + endStr,
+            startStr,
+            endStr,
+            shift: startMin >= 12 * 60 ? 'afternoon' : 'morning',
+            valid: true
+        };
+    }
+
+    function timesOverlap(rawA, rawB) {
+        const a = parseTimeRange(rawA);
+        const b = parseTimeRange(rawB);
+        if (!a.valid || !b.valid) return a.formatted === b.formatted && a.formatted !== '';
+        return a.startMin < b.endMin && b.startMin < a.endMin;
+    }
+
+    function getSubjectColor(subjectName) {
+        const s = String(subjectName || '').toLowerCase();
+        for (const item of SUBJECT_COLOR_MAP) {
+            if (item.keys.some(k => s.includes(k.toLowerCase()))) return item;
+        }
+        let hash = 0;
+        for (let i = 0; i < s.length; i++) hash = ((hash << 5) - hash) + s.charCodeAt(i);
+        const fallbacks = [
+            { accent: '#4f46e5', bg: '#eef2ff' },
+            { accent: '#0284c7', bg: '#e0f2fe' },
+            { accent: '#059669', bg: '#ecfdf5' },
+            { accent: '#d97706', bg: '#fffbeb' },
+            { accent: '#7c3aed', bg: '#f5f3ff' }
+        ];
+        return fallbacks[Math.abs(hash) % fallbacks.length];
+    }
+
+    function normalizeSlotClass(raw) {
+        const s = String(raw || '').trim();
+        const m = s.match(/([7-9][AB])/i);
+        return m ? m[1].toUpperCase() : s;
+    }
+
+    function getSlotFields(t, idx) {
+        const cls = normalizeSlotClass(t['Class'] || t['ថ្នាក់'] || t.class || '');
+        const day = String(t['ថ្ងៃ'] || t.Day || '').trim();
+        const rawTime = String(t['ម៉ោង'] || t.Time || '').trim();
+        const parsed = parseTimeRange(rawTime);
+        const subject = String(t['មុខវិជ្ជា'] || t.Subject || '').trim();
+        const teacher = String(t['គ្រូបង្រៀន'] || t.Teacher || '').trim();
+        const room = String(t.room || t['បន្ទប់'] || '').trim();
+        const note = String(t.note || t['កំណត់សម្គាល់'] || '').trim();
+        const type = String(t.type || 'class');
+        const shift = t.shift || parsed.shift || 'morning';
+        return { index: idx, cls, day, time: parsed.formatted || rawTime, rawTime, parsed, subject, teacher, room, note, type, shift, raw: t };
+    }
+
+    function isSlotLiveNow(day, timeStr) {
+        const now = new Date();
+        const todayKh = khmerDays[now.getDay()];
+        if (day !== todayKh) return false;
+        const p = parseTimeRange(timeStr);
+        if (!p.valid) return false;
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        return nowMin >= p.startMin && nowMin < p.endMin;
+    }
+
+    function getTimetablePeriods() {
+        const list = Array.isArray(timetableSettings.periods) && timetableSettings.periods.length
+            ? timetableSettings.periods
+            : DEFAULT_TIMETABLE_PERIODS;
+        return list.map(p => {
+            const parsed = parseTimeRange(p.time);
+            return {
+                label: p.label || '',
+                time: parsed.formatted || p.time,
+                shift: p.shift || parsed.shift || 'morning',
+                startMin: parsed.startMin
+            };
+        }).sort((a, b) => a.startMin - b.startMin);
+    }
+
+    function applyTimetableSettingsData(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (cfg.academicYear) timetableSettings.academicYear = String(cfg.academicYear).trim();
+        if (Array.isArray(cfg.periods) && cfg.periods.length) {
+            timetableSettings.periods = cfg.periods.map(p => ({
+                label: String(p.label || '').trim(),
+                time: String(p.time || '').trim(),
+                shift: p.shift === 'afternoon' ? 'afternoon' : 'morning'
+            })).filter(p => p.time);
+        }
+        populateDeTimetablePresets();
+    }
+
+    function getMasterTeacherContact(teacherName) {
+        const n = canonName(teacherName);
+        if (!n) return null;
+        return getMasterTeachersList().find(t => canonName(t.name) === n) || null;
+    }
+
+    function suggestTeacherForClassSubject(cls, subj) {
+        const cleanSubj = String(subj || '').replace(/\s*\(ថ្នាក់\s*[7-9][AB]\)/gi, '').trim();
+        if (!cls || !cleanSubj) return '';
+        const list = getSubjectTeachersForClass(cls);
+        const match = list.find(t => {
+            const s = String(t['មុខវិជ្ជាបង្រៀន'] || '').replace(/\s*\(ថ្នាក់\s*[7-9][AB]\)/gi, '').trim();
+            return s === cleanSubj || s.includes(cleanSubj) || cleanSubj.includes(s);
+        });
+        return match ? (match['ឈ្មោះគ្រូបង្រៀន'] || match['ឈ្មោះ'] || '') : '';
+    }
+
+    function detectAllTimetableConflicts() {
+        const all = (globalData.timetable || []).map((t, i) => getSlotFields(t, i));
+        const conflicts = [];
+        const badIndices = new Set();
+
+        for (let i = 0; i < all.length; i++) {
+            for (let j = i + 1; j < all.length; j++) {
+                const a = all[i], b = all[j];
+                if (!a.day || a.day !== b.day) continue;
+                if (!timesOverlap(a.time, b.time)) continue;
+
+                if (a.cls && b.cls && a.cls === b.cls) {
+                    badIndices.add(a.index);
+                    badIndices.add(b.index);
+                    conflicts.push({
+                        type: 'class',
+                        day: a.day,
+                        label: `ថ្នាក់ ${a.cls} ជាន់ម៉ោង (${a.time}៖ ${a.subject} ⇄ ${b.subject})`,
+                        indices: [a.index, b.index]
+                    });
+                }
+                if (a.teacher && b.teacher && canonName(a.teacher) === canonName(b.teacher) && a.cls !== b.cls) {
+                    badIndices.add(a.index);
+                    badIndices.add(b.index);
+                    conflicts.push({
+                        type: 'teacher',
+                        day: a.day,
+                        label: `គ្រូ ${a.teacher} ជាន់ម៉ោង (${a.cls} ${a.time} ⇄ ${b.cls} ${b.time})`,
+                        indices: [a.index, b.index]
+                    });
+                }
+                if (a.room && b.room && a.room.toLowerCase() === b.room.toLowerCase() && a.cls !== b.cls) {
+                    badIndices.add(a.index);
+                    badIndices.add(b.index);
+                    conflicts.push({
+                        type: 'room',
+                        day: a.day,
+                        label: `បន្ទប់ "${a.room}" ជាន់គ្នា (${a.cls} ${a.time} ⇄ ${b.cls} ${b.time})`,
+                        indices: [a.index, b.index]
+                    });
+                }
+            }
+        }
+        return { list: conflicts, badIndices };
+    }
+
+    function findSlotConflicts(candidate, excludeIndex) {
+        const all = (globalData.timetable || []).map((t, i) => getSlotFields(t, i));
+        const candCls = normalizeSlotClass(candidate.cls);
+        const candTeacher = canonName(candidate.teacher);
+        const candRoom = String(candidate.room || '').trim().toLowerCase();
+        const msgs = [];
+
+        all.forEach(s => {
+            if (s.index === excludeIndex) return;
+            if (s.day !== candidate.day) return;
+            if (!timesOverlap(s.time, candidate.time)) return;
+
+            if (candCls && s.cls === candCls) {
+                msgs.push(`ថ្នាក់ ${candCls} មានម៉ោង "${s.subject}" នៅម៉ោង ${s.time} រួចហើយ`);
+            }
+            if (candTeacher && s.teacher && canonName(s.teacher) === candTeacher && s.cls !== candCls) {
+                msgs.push(`គ្រូ ${candidate.teacher} កំពុងបង្រៀនថ្នាក់ ${s.cls} (${s.subject}) នៅម៉ោង ${s.time}`);
+            }
+            if (candRoom && s.room && s.room.toLowerCase() === candRoom && s.cls !== candCls) {
+                msgs.push(`បន្ទប់ "${candidate.room}" កំពុងប្រើដោយថ្នាក់ ${s.cls} នៅម៉ោង ${s.time}`);
+            }
+        });
+        return msgs;
+    }
+
+    function renderHomeTodaySchedule() {
+        const card = document.getElementById('home-today-card');
+        const slotsEl = document.getElementById('home-today-slots');
+        const subEl = document.getElementById('home-today-sub');
+        const selEl = document.getElementById('home-today-class');
+        if (!card || !slotsEl) return;
+
+        let cls = selEl ? selEl.value : '7A';
+        if (userRole === 'teacher' && assignedClass) {
+            cls = assignedClass;
+            if (selEl) { selEl.value = assignedClass; selEl.disabled = true; }
+        } else if (selEl) {
+            selEl.disabled = false;
+        }
+
+        const todayKh = khmerDays[new Date().getDay()];
+        const headingEl = document.getElementById('home-today-heading');
+        if (headingEl) headingEl.textContent = `កាលវិភាគថ្ងៃ${todayKh} (ថ្នាក់ ${cls})`;
+
+        const todaySlots = (globalData.timetable || [])
+            .map((t, i) => getSlotFields(t, i))
+            .filter(s => s.cls === cls && s.day === todayKh)
+            .sort((a, b) => a.parsed.startMin - b.parsed.startMin);
+
+        if (todayKh === 'អាទិត្យ' && !todaySlots.length) {
+            if (subEl) subEl.textContent = 'ថ្ងៃអាទិត្យ — ថ្ងៃឈប់សម្រាកប្រចាំសប្តាហ៍';
+            slotsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; grid-column:1/-1;">🌴 ថ្ងៃអាទិត្យ គ្មានម៉ោងសិក្សាទេ — ចុច "មើលកាលវិភាគពេញ" ដើម្បីមើលតារាងប្រចាំសប្តាហ៍</div>';
+            return;
+        }
+
+        if (!todaySlots.length) {
+            if (subEl) subEl.textContent = 'មិនទាន់មានម៉ោងសិក្សាសម្រាប់ថ្ងៃនេះទេ';
+            slotsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; grid-column:1/-1;">គ្មានទិន្នន័យកាលវិភាគសម្រាប់ថ្ងៃ' + escTtHtml(todayKh) + ' (ថ្នាក់ ' + escTtHtml(cls) + ')</div>';
+            return;
+        }
+
+        const liveSlot = todaySlots.find(s => isSlotLiveNow(s.day, s.time));
+        if (subEl) {
+            subEl.textContent = liveSlot
+                ? `🔴 កំពុងរៀនឥឡូវនេះ៖ ${liveSlot.subject} (${liveSlot.time})`
+                : `សរុប ${todaySlots.length} ម៉ោងសិក្សាថ្ងៃនេះ`;
+        }
+
+        slotsEl.innerHTML = todaySlots.map(s => {
+            const now = isSlotLiveNow(s.day, s.time);
+            const col = getSubjectColor(s.subject);
+            return `
+                <div class="home-slot-pill ${now ? 'is-now' : ''}" style="border-left: 4px solid ${col.accent}; cursor:pointer;" onclick="openTimetableFromHome(${s.index})">
+                    <div class="home-slot-time">
+                        <span>⏰ ${escTtHtml(s.time)}</span>
+                        ${now ? '<span class="home-slot-now-dot">ឥឡូវនេះ</span>' : ''}
+                    </div>
+                    <div class="home-slot-subj">${escTtHtml(s.subject)}</div>
+                    <div class="home-slot-teacher">👨‍🏫 ${escTtHtml(s.teacher || '—')}${s.room ? ' · 🚪 ' + escTtHtml(s.room) : ''}</div>
+                </div>`;
+        }).join('');
+    }
+
+    function openTimetableFromHome() {
+        const homeCls = document.getElementById('home-today-class')?.value;
+        const ttCls = document.getElementById('timetable-class');
+        if (ttCls && homeCls && userRole !== 'teacher') ttCls.value = homeCls;
+        goTab('tab-timetable');
+    }
+
+    function goToTimetableEditor() {
+        const deCls = document.getElementById('data-entry-class')?.value;
+        const ttCls = document.getElementById('timetable-class');
+        if (ttCls && deCls) ttCls.value = deCls;
+        if (isAdmin) ttEditMode = true;
+        goTab('tab-timetable');
+    }
+
+    function setTimetableView(mode) {
+        if (mode === 'master' && userRole === 'teacher') mode = 'weekly';
+        ttViewMode = mode;
+        document.querySelectorAll('.tt-view-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.ttView === mode);
+        });
         renderTimetable();
     }
 
+    function toggleTimetableEditMode() {
+        if (!isAdmin) return alert('🔒 មុខងារកែសម្រួលសម្រាប់តែ Admin ប៉ុណ្ណោះ!');
+        ttEditMode = !ttEditMode;
+        renderTimetable();
+    }
+
+    function changeTimetableDay(direction) {
+        const idx = TT_SCHOOL_DAYS.indexOf(ttSelectedDay);
+        const next = idx < 0 ? 0 : (idx + direction + TT_SCHOOL_DAYS.length) % TT_SCHOOL_DAYS.length;
+        ttSelectedDay = TT_SCHOOL_DAYS[next];
+        renderTimetable();
+    }
+
+    function selectTimetableDay(dayName) {
+        ttSelectedDay = dayName;
+        renderTimetable();
+    }
+
+    function getCombinedTimeRows(slots, shiftFilter) {
+        const rowMap = new Map();
+        getTimetablePeriods().forEach((p, idx) => {
+            const parsed = parseTimeRange(p.time);
+            rowMap.set(parsed.formatted || p.time, {
+                label: p.label || ('ម៉ោងទី' + (idx + 1)),
+                time: parsed.formatted || p.time,
+                shift: p.shift || parsed.shift,
+                startMin: parsed.startMin
+            });
+        });
+        slots.forEach(s => {
+            const key = s.time || s.rawTime;
+            if (!key) return;
+            if (!rowMap.has(key)) {
+                rowMap.set(key, {
+                    label: 'ម៉ោងផ្ទាល់',
+                    time: key,
+                    shift: s.shift || s.parsed.shift,
+                    startMin: s.parsed.startMin
+                });
+            }
+        });
+        return Array.from(rowMap.values())
+            .filter(r => shiftFilter === 'all' || r.shift === shiftFilter)
+            .sort((a, b) => a.startMin - b.startMin);
+    }
+
     function renderTimetable() {
-        const displayDay = document.getElementById('displayScheduleDay');
-        const tbody = document.getElementById('timetableTable');
-        if (!displayDay || !tbody) return;
+        const mainEl = document.getElementById('tt-main-view');
+        const kpiEl = document.getElementById('tt-kpi-grid');
+        const summaryEl = document.getElementById('tt-summary-box');
+        if (!mainEl) return;
 
-        const dayName = khmerDays[currentDayIndex];
         const classEl = document.getElementById('timetable-class');
-        let selectedClass = classEl ? classEl.value : '';
+        const teacherEl = document.getElementById('tt-teacher-filter');
+        const masterDayEl = document.getElementById('tt-master-day');
+        const shiftEl = document.getElementById('tt-shift-filter');
+        const editBtn = document.getElementById('tt-edit-mode-btn');
 
-        // Teacher role → force assigned class
+        let selectedClass = classEl ? classEl.value : '7A';
         if (userRole === 'teacher' && assignedClass) {
             selectedClass = assignedClass;
-            if (classEl) {
-                classEl.value = assignedClass;
-                classEl.disabled = true;
+            if (classEl) { classEl.value = assignedClass; classEl.disabled = true; }
+        } else if (classEl) {
+            classEl.disabled = false;
+        }
+
+        if (editBtn) {
+            editBtn.classList.toggle('edit-active', isAdmin && ttEditMode);
+            editBtn.innerHTML = (isAdmin && ttEditMode) ? '✅ កំពុងកែសម្រួល (ចុចដើម្បីបិទ)' : '✏️ កែសម្រួលកាលវិភាគ';
+        }
+
+        // Toggle filter controls per view
+        if (classEl) classEl.style.display = (ttViewMode === 'weekly' || ttViewMode === 'daily') ? 'inline-block' : 'none';
+        if (teacherEl) teacherEl.style.display = (ttViewMode === 'teacher') ? 'inline-block' : 'none';
+        if (masterDayEl) masterDayEl.style.display = (ttViewMode === 'master') ? 'inline-block' : 'none';
+        if (shiftEl) shiftEl.style.display = (ttViewMode === 'daily') ? 'none' : 'inline-block';
+
+        if (teacherEl) {
+            const prevT = teacherEl.value;
+            fillTeacherSelect('tt-teacher-filter', prevT);
+            if (!teacherEl.value && teacherEl.options.length > 1) {
+                teacherEl.selectedIndex = 1;
             }
         }
-
-        displayDay.textContent = selectedClass
-            ? `កាលវិភាគ៖ ថ្ងៃ${dayName} (ថ្នាក់ ${selectedClass})`
-            : `កាលវិភាគ៖ ថ្ងៃ${dayName}`;
-
-        if (!globalData.timetable || !globalData.timetable.length) {
-            tbody.innerHTML = '<tr><td colspan="3" style="padding:15px; color:#64748b;">គ្មានទិន្នន័យកាលវិភាគ</td></tr>';
-            return;
+        if (masterDayEl && !masterDayEl.dataset.inited) {
+            masterDayEl.value = ttSelectedDay;
+            masterDayEl.dataset.inited = '1';
         }
 
-        const dayData = globalData.timetable.filter(t => {
-            const tDay = (t['ថ្ងៃ'] || t.Day || '').toString().trim();
-            if (tDay !== dayName) return false;
+        const shiftFilter = shiftEl ? shiftEl.value : 'all';
+        const allSlots = (globalData.timetable || []).map((t, i) => getSlotFields(t, i));
+        const conflictInfo = detectAllTimetableConflicts();
 
-            if (!selectedClass) return true;
+        // Determine scoped slots for KPI & Summary
+        let scopedSlots = [];
+        let kpiContextTitle = '';
+        if (ttViewMode === 'teacher') {
+            const tName = teacherEl ? teacherEl.value : '';
+            scopedSlots = allSlots.filter(s => tName && canonName(s.teacher) === canonName(tName));
+            kpiContextTitle = tName ? `គ្រូ ${tName}` : 'ជ្រើសរើសគ្រូបង្រៀន';
+        } else if (ttViewMode === 'master') {
+            const mDay = masterDayEl ? masterDayEl.value : ttSelectedDay;
+            scopedSlots = allSlots.filter(s => s.day === mDay);
+            kpiContextTitle = `ទូទាំងសាលា — ថ្ងៃ${mDay}`;
+        } else {
+            scopedSlots = allSlots.filter(s => s.cls === selectedClass);
+            kpiContextTitle = `ថ្នាក់ ${selectedClass}`;
+        }
 
-            const tClass = (t['Class'] || t['ថ្នាក់'] || t.class || '').toString().trim();
-            // Normalize class like getStudentClass
-            const m = tClass.match(/([7-9][AB])/i);
-            const normalized = m ? m[1].toUpperCase() : tClass;
-            return normalized === selectedClass || tClass === selectedClass || tClass.includes(selectedClass);
+        const subEl = document.getElementById('tt-subtitle');
+        if (subEl) {
+            subEl.textContent = `${kpiContextTitle} · ឆ្នាំសិក្សា ${timetableSettings.academicYear || '2025-2026'}`;
+        }
+
+        // Render KPI Strip
+        if (kpiEl) {
+            const hr = (ttViewMode === 'weekly' || ttViewMode === 'daily') ? findHomeroomForClass(selectedClass) : null;
+            const hrName = hr ? (hr['ឈ្មោះ'] || hr.name || '—') : '—';
+            const hrPhone = hr ? (hr['លេខទូរសព្ទ'] || '') : '';
+            const uniqSubj = new Set(scopedSlots.map(s => s.subject).filter(Boolean)).size;
+            const uniqTeach = new Set(scopedSlots.map(s => s.teacher).filter(Boolean)).size;
+            const nowLive = allSlots.find(s => (ttViewMode === 'teacher' ? canonName(s.teacher) === canonName(teacherEl?.value) : (ttViewMode === 'master' ? true : s.cls === selectedClass)) && isSlotLiveNow(s.day, s.time));
+            const confCount = conflictInfo.list.length;
+
+            kpiEl.innerHTML = `
+                <div class="tt-kpi-card">
+                    <div class="tt-kpi-icon indigo">📚</div>
+                    <div class="tt-kpi-meta">
+                        <div class="tt-kpi-label">${ttViewMode === 'master' ? 'ម៉ោងសិក្សាថ្ងៃនេះ' : 'ម៉ោងសិក្សា/សប្តាហ៍'}</div>
+                        <div class="tt-kpi-val">${scopedSlots.length} ម៉ោង</div>
+                        <div class="tt-kpi-sub">${uniqSubj} មុខវិជ្ជា · ${uniqTeach} គ្រូ</div>
+                    </div>
+                </div>
+                <div class="tt-kpi-card">
+                    <div class="tt-kpi-icon emerald">👨‍🏫</div>
+                    <div class="tt-kpi-meta">
+                        <div class="tt-kpi-label">${ttViewMode === 'teacher' ? 'ថ្នាក់ដែលបង្រៀន' : (ttViewMode === 'master' ? 'ចំនួនថ្នាក់សកម្ម' : 'គ្រូបន្ទុកថ្នាក់ ' + escTtHtml(selectedClass))}</div>
+                        <div class="tt-kpi-val">${ttViewMode === 'teacher' ? (new Set(scopedSlots.map(s => s.cls).filter(Boolean)).size + ' ថ្នាក់') : (ttViewMode === 'master' ? (DEFAULT_CLASSES.length + ' ថ្នាក់') : escTtHtml(hrName))}</div>
+                        <div class="tt-kpi-sub">${ttViewMode === 'weekly' || ttViewMode === 'daily' ? (hrPhone ? '📞 ' + escTtHtml(hrPhone) : 'មិនទាន់មានលេខទូរសព្ទ') : 'កម្រិតអនុវិទ្យាល័យ'}</div>
+                    </div>
+                </div>
+                <div class="tt-kpi-card">
+                    <div class="tt-kpi-icon sky">⏰</div>
+                    <div class="tt-kpi-meta">
+                        <div class="tt-kpi-label">ស្ថានភាពឥឡូវនេះ</div>
+                        <div class="tt-kpi-val">${nowLive ? escTtHtml(nowLive.subject) : 'មិនមានម៉ោងកំពុងរៀន'}</div>
+                        <div class="tt-kpi-sub">${nowLive ? escTtHtml(nowLive.cls + ' · ' + nowLive.time) : 'ថ្ងៃ' + escTtHtml(khmerDays[new Date().getDay()])}</div>
+                    </div>
+                </div>
+                <div class="tt-kpi-card ${confCount ? 'clickable' : ''}" ${confCount ? 'onclick="openTimetableConflictsModal()"' : ''}>
+                    <div class="tt-kpi-icon ${confCount ? 'rose' : 'amber'}">${confCount ? '⚠️' : '✅'}</div>
+                    <div class="tt-kpi-meta">
+                        <div class="tt-kpi-label">ពិនិត្យការជាន់ម៉ោង</div>
+                        <div class="tt-kpi-val" style="color:${confCount ? '#dc2626' : '#059669'};">${confCount ? confCount + ' ករណីជាន់ម៉ោង' : 'គ្មានការជាន់ម៉ោង'}</div>
+                        <div class="tt-kpi-sub">${confCount ? 'ចុចដើម្បីមើល និងកែសម្រួល' : 'កាលវិភាគរៀបចំបានល្អ'}</div>
+                    </div>
+                </div>`;
+        }
+
+        // Render Active View
+        if (ttViewMode === 'weekly') {
+            renderWeeklyMatrix(mainEl, selectedClass, scopedSlots, shiftFilter, conflictInfo);
+        } else if (ttViewMode === 'daily') {
+            renderDailyTimetableView(mainEl, selectedClass, scopedSlots, conflictInfo);
+        } else if (ttViewMode === 'teacher') {
+            renderTeacherTimetableView(mainEl, teacherEl ? teacherEl.value : '', scopedSlots, shiftFilter, conflictInfo);
+        } else if (ttViewMode === 'master') {
+            renderMasterTimetableView(mainEl, masterDayEl ? masterDayEl.value : ttSelectedDay, scopedSlots, shiftFilter, conflictInfo);
+        }
+
+        // Render Subject Breakdown Summary
+        if (summaryEl) {
+            if (!scopedSlots.length) {
+                summaryEl.style.display = 'none';
+            } else {
+                const counts = new Map();
+                scopedSlots.forEach(s => {
+                    if (!s.subject) return;
+                    counts.set(s.subject, (counts.get(s.subject) || 0) + 1);
+                });
+                const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+                summaryEl.style.display = 'block';
+                summaryEl.innerHTML = `
+                    <div class="tt-summary-title">
+                        <span>📊 សង្ខេបចំនួនម៉ោងតាមមុខវិជ្ជា (${escTtHtml(kpiContextTitle)})</span>
+                        <span style="color:var(--primary);">សរុប ${scopedSlots.length} ម៉ោង</span>
+                    </div>
+                    <div class="tt-subject-chips">
+                        ${items.map(([subj, cnt]) => {
+                            const c = getSubjectColor(subj);
+                            return `<span class="tt-subject-chip" style="--slot-bg:${c.bg}; border-left: 3px solid ${c.accent};">${escTtHtml(subj)} <b>${cnt} ម៉ោង</b></span>`;
+                        }).join('')}
+                    </div>`;
+            }
+        }
+    }
+
+    function renderSlotCardHtml(s, conflictInfo, options = {}) {
+        const c = getSubjectColor(s.subject);
+        const live = isSlotLiveNow(s.day, s.time);
+        const hasConf = conflictInfo.badIndices.has(s.index);
+        const canEdit = isAdmin && ttEditMode;
+        const clickHandler = canEdit ? `openEditTimetableSlot(${s.index})` : `openTimetableDetail(${s.index})`;
+        return `
+            <div class="tt-slot-card ${hasConf ? 'has-conflict' : ''}" style="--slot-accent:${c.accent}; --slot-bg:${c.bg};" onclick="${clickHandler}">
+                <div class="tt-slot-subj">${escTtHtml(s.subject || '—')}</div>
+                <div class="tt-slot-teacher">${options.showClass ? '🏫 ' + escTtHtml(s.cls) + (s.teacher ? ' · ' + escTtHtml(s.teacher) : '') : (s.teacher ? '👨‍🏫 ' + escTtHtml(s.teacher) : '—')}</div>
+                ${(s.room || live || hasConf) ? `
+                    <div class="tt-slot-tags">
+                        ${live ? '<span class="tt-tag now">🔴 ឥឡូវនេះ</span>' : ''}
+                        ${hasConf ? '<span class="tt-tag conflict">⚠️ ជាន់ម៉ោង</span>' : ''}
+                        ${s.room ? `<span class="tt-tag">🚪 ${escTtHtml(s.room)}</span>` : ''}
+                    </div>` : ''}
+                ${canEdit ? `
+                    <div class="tt-slot-mini-actions" onclick="event.stopPropagation()">
+                        <button type="button" class="tt-mini-btn" onclick="openEditTimetableSlot(${s.index})">✏️ កែ</button>
+                        <button type="button" class="tt-mini-btn del" onclick="deleteTimetableSlot(${s.index})">🗑️ លុប</button>
+                    </div>` : ''}
+            </div>`;
+    }
+
+    function renderWeeklyMatrix(container, cls, classSlots, shiftFilter, conflictInfo) {
+        const rows = getCombinedTimeRows(classSlots, shiftFilter);
+        const todayKh = khmerDays[new Date().getDay()];
+        const canEdit = isAdmin && ttEditMode;
+
+        let lastShift = null;
+        let tbodyHtml = '';
+
+        rows.forEach((row, idx) => {
+            if (shiftFilter === 'all' && row.shift !== lastShift) {
+                lastShift = row.shift;
+                tbodyHtml += `<tr class="tt-shift-divider"><td colspan="${TT_SCHOOL_DAYS.length + 1}">${row.shift === 'morning' ? '☀️ វេនព្រឹក' : '🌙 វេនរសៀល'}</td></tr>`;
+            }
+            // Insert natural break visual row between Period 2 & 3 (morning) or Period 7 & 8 (afternoon)
+            if (idx > 0 && rows[idx - 1].shift === row.shift) {
+                const gap = row.startMin - parseTimeRange(rows[idx - 1].time).endMin;
+                if (gap >= 12 && gap <= 30) {
+                    tbodyHtml += `<tr class="tt-break-row"><td colspan="${TT_SCHOOL_DAYS.length + 1}">☕ ម៉ោងសម្រាក (${gap} នាទី)</td></tr>`;
+                }
+            }
+
+            const rowIsNow = TT_SCHOOL_DAYS.some(d => isSlotLiveNow(d, row.time));
+            tbodyHtml += `<tr class="${rowIsNow ? 'is-now-row' : ''}">
+                <td class="tt-time-cell">
+                    <div class="tt-period-name">${escTtHtml(row.label)}</div>
+                    <div class="tt-period-time">${escTtHtml(row.time)}</div>
+                    <span class="tt-shift-pill ${row.shift}">${row.shift === 'morning' ? 'ព្រឹក' : 'រសៀល'}</span>
+                </td>`;
+
+            TT_SCHOOL_DAYS.forEach(day => {
+                const cellSlots = classSlots.filter(s => s.day === day && (s.time === row.time || s.rawTime === row.time));
+                const isToday = day === todayKh;
+                const isNow = isSlotLiveNow(day, row.time);
+                tbodyHtml += `<td class="tt-cell ${isToday ? 'is-today' : ''} ${isNow ? 'is-now' : ''}">`;
+                if (cellSlots.length) {
+                    tbodyHtml += cellSlots.map(s => renderSlotCardHtml(s, conflictInfo)).join('');
+                } else if (canEdit) {
+                    const safeDay = day.replace(/'/g, "\\'");
+                    const safeTime = row.time.replace(/'/g, "\\'");
+                    const safeCls = cls.replace(/'/g, "\\'");
+                    tbodyHtml += `<button type="button" class="tt-cell-add-btn" onclick="openTimetableSlotModal({cls:'${safeCls}', day:'${safeDay}', time:'${safeTime}'})">➕ បន្ថែម</button>`;
+                } else {
+                    tbodyHtml += '<div class="tt-cell-empty">—</div>';
+                }
+                tbodyHtml += '</td>';
+            });
+            tbodyHtml += '</tr>';
         });
 
-        if (!dayData.length) {
-            tbody.innerHTML = `<tr><td colspan="3" style="padding:15px; color:#64748b;">គ្មានម៉ោងសិក្សាសម្រាប់ថ្ងៃ${dayName}${selectedClass ? ' (ថ្នាក់ ' + selectedClass + ')' : ''}ទេ</td></tr>`;
+        container.innerHTML = `
+            <div class="tt-matrix-wrap">
+                <table class="tt-matrix">
+                    <thead>
+                        <tr>
+                            <th class="tt-col-time">ម៉ោងសិក្សា</th>
+                            ${TT_SCHOOL_DAYS.map(d => `<th class="${d === todayKh ? 'is-today' : ''}">ថ្ងៃ${d}${d === todayKh ? ' <span style="font-size:0.7rem;">(ថ្ងៃនេះ)</span>' : ''}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>${tbodyHtml || '<tr><td colspan="7" style="padding:20px; color:#64748b;">គ្មានម៉ោងសិក្សា</td></tr>'}</tbody>
+                </table>
+            </div>`;
+    }
+
+    function renderDailyTimetableView(container, cls, classSlots, conflictInfo) {
+        const todayKh = khmerDays[new Date().getDay()];
+        const daySlots = classSlots
+            .filter(s => s.day === ttSelectedDay)
+            .sort((a, b) => a.parsed.startMin - b.parsed.startMin);
+        const canEdit = isAdmin && ttEditMode;
+
+        const pillsHtml = `
+            <div class="tt-day-pills">
+                ${TT_SCHOOL_DAYS.map(d => {
+                    const cnt = classSlots.filter(s => s.day === d).length;
+                    return `<button type="button" class="tt-day-pill ${d === ttSelectedDay ? 'active' : ''} ${d === todayKh ? 'is-today' : ''}" onclick="selectTimetableDay('${d}')">
+                        ${d}${d === todayKh ? ' •' : ''}
+                        <small>${cnt} ម៉ោង</small>
+                    </button>`;
+                }).join('')}
+            </div>`;
+
+        let listHtml = '';
+        if (!daySlots.length) {
+            listHtml = `<div class="search-card" style="text-align:center; padding:2rem; color:var(--text-muted);">
+                មិនទាន់មានម៉ោងសិក្សាសម្រាប់ថ្ងៃ${escTtHtml(ttSelectedDay)} (ថ្នាក់ ${escTtHtml(cls)}) ទេ
+                ${canEdit ? `<div style="margin-top:12px;"><button type="button" class="tt-btn primary" onclick="openTimetableSlotModal({cls:'${escTtHtml(cls)}', day:'${escTtHtml(ttSelectedDay)}'})">➕ បន្ថែមម៉ោងសម្រាប់ថ្ងៃនេះ</button></div>` : ''}
+            </div>`;
+        } else {
+            listHtml = '<div class="tt-daily-list">' + daySlots.map(s => {
+                const c = getSubjectColor(s.subject);
+                const live = isSlotLiveNow(s.day, s.time);
+                const hasConf = conflictInfo.badIndices.has(s.index);
+                const tContact = getMasterTeacherContact(s.teacher);
+                const tgUrl = tContact && tContact.telegram ? formatTg(tContact.telegram) : '';
+                return `
+                    <div class="tt-daily-card ${live ? 'is-now' : ''}" style="--slot-accent:${c.accent};">
+                        <div class="tt-daily-timebox">
+                            <strong>${escTtHtml(s.time || '-')}</strong>
+                            <span>${s.shift === 'afternoon' ? '🌙 វេនរសៀល' : '☀️ វេនព្រឹក'}</span>
+                        </div>
+                        <div class="tt-daily-main">
+                            <div class="tt-daily-subj">
+                                <span>${escTtHtml(s.subject)}</span>
+                                ${live ? '<span class="tt-tag now">🔴 កំពុងរៀន</span>' : ''}
+                                ${hasConf ? '<span class="tt-tag conflict">⚠️ ជាន់ម៉ោង</span>' : ''}
+                            </div>
+                            <div class="tt-daily-meta">
+                                <span>👨‍🏫 ${escTtHtml(s.teacher || 'មិនទាន់កំណត់គ្រូ')}</span>
+                                ${s.room ? `<span>🚪 ${escTtHtml(s.room)}</span>` : ''}
+                                ${s.note ? `<span>📝 ${escTtHtml(s.note)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="tt-daily-actions">
+                            ${tContact && tContact.phone ? `<a href="tel:${escTtHtml(tContact.phone)}" class="tt-btn success" title="ទូរសព្ទទៅគ្រូ">📞 ហៅ</a>` : ''}
+                            ${tgUrl ? `<a href="${tgUrl}" target="_blank" class="tt-btn" title="Telegram គ្រូ">✈️ TG</a>` : ''}
+                            <button type="button" class="tt-btn" onclick="jumpToAttendanceFromSlotByIndex(${s.index})">📝 វត្តមាន</button>
+                            ${canEdit ? `<button type="button" class="tt-btn" onclick="openEditTimetableSlot(${s.index})">✏️</button><button type="button" class="tt-btn danger" onclick="deleteTimetableSlot(${s.index})">🗑️</button>` : ''}
+                        </div>
+                    </div>`;
+            }).join('') + '</div>';
+        }
+
+        container.innerHTML = pillsHtml + listHtml;
+    }
+
+    function renderTeacherTimetableView(container, teacherName, teacherSlots, shiftFilter, conflictInfo) {
+        if (!teacherName) {
+            container.innerHTML = '<div class="search-card" style="text-align:center; padding:2rem; color:var(--text-muted);">សូមជ្រើសរើសឈ្មោះគ្រូបង្រៀនពីបញ្ជីខាងលើដើម្បីមើលកាលវិភាគ</div>';
+            return;
+        }
+        const rows = getCombinedTimeRows(teacherSlots, shiftFilter);
+        const todayKh = khmerDays[new Date().getDay()];
+        let lastShift = null;
+        let tbodyHtml = '';
+
+        rows.forEach(row => {
+            if (shiftFilter === 'all' && row.shift !== lastShift) {
+                lastShift = row.shift;
+                tbodyHtml += `<tr class="tt-shift-divider"><td colspan="${TT_SCHOOL_DAYS.length + 1}">${row.shift === 'morning' ? '☀️ វេនព្រឹក' : '🌙 វេនរសៀល'}</td></tr>`;
+            }
+            tbodyHtml += `<tr>
+                <td class="tt-time-cell">
+                    <div class="tt-period-name">${escTtHtml(row.label)}</div>
+                    <div class="tt-period-time">${escTtHtml(row.time)}</div>
+                </td>`;
+            TT_SCHOOL_DAYS.forEach(day => {
+                const cellSlots = teacherSlots.filter(s => s.day === day && (s.time === row.time || s.rawTime === row.time));
+                tbodyHtml += `<td class="tt-cell ${day === todayKh ? 'is-today' : ''}">`;
+                if (cellSlots.length) {
+                    tbodyHtml += cellSlots.map(s => renderSlotCardHtml(s, conflictInfo, { showClass: true })).join('');
+                } else {
+                    tbodyHtml += '<div class="tt-cell-empty">—</div>';
+                }
+                tbodyHtml += '</td>';
+            });
+            tbodyHtml += '</tr>';
+        });
+
+        container.innerHTML = `
+            <div class="tt-matrix-wrap">
+                <table class="tt-matrix">
+                    <thead>
+                        <tr>
+                            <th class="tt-col-time">ម៉ោងសិក្សា</th>
+                            ${TT_SCHOOL_DAYS.map(d => `<th class="${d === todayKh ? 'is-today' : ''}">ថ្ងៃ${d}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>${tbodyHtml}</tbody>
+                </table>
+            </div>`;
+    }
+
+    function renderMasterTimetableView(container, dayName, daySlots, shiftFilter, conflictInfo) {
+        const rows = getCombinedTimeRows(daySlots, shiftFilter);
+        const canEdit = isAdmin && ttEditMode;
+        let lastShift = null;
+        let tbodyHtml = '';
+
+        rows.forEach(row => {
+            if (shiftFilter === 'all' && row.shift !== lastShift) {
+                lastShift = row.shift;
+                tbodyHtml += `<tr class="tt-shift-divider"><td colspan="${DEFAULT_CLASSES.length + 1}">${row.shift === 'morning' ? '☀️ វេនព្រឹក' : '🌙 វេនរសៀល'}</td></tr>`;
+            }
+            tbodyHtml += `<tr>
+                <td class="tt-time-cell">
+                    <div class="tt-period-name">${escTtHtml(row.label)}</div>
+                    <div class="tt-period-time">${escTtHtml(row.time)}</div>
+                </td>`;
+            DEFAULT_CLASSES.forEach(cls => {
+                const cellSlots = daySlots.filter(s => s.cls === cls && (s.time === row.time || s.rawTime === row.time));
+                tbodyHtml += `<td class="tt-cell">`;
+                if (cellSlots.length) {
+                    tbodyHtml += cellSlots.map(s => renderSlotCardHtml(s, conflictInfo)).join('');
+                } else if (canEdit) {
+                    tbodyHtml += `<button type="button" class="tt-cell-add-btn" onclick="openTimetableSlotModal({cls:'${cls}', day:'${dayName}', time:'${row.time}'})">➕</button>`;
+                } else {
+                    tbodyHtml += '<div class="tt-cell-empty">—</div>';
+                }
+                tbodyHtml += '</td>';
+            });
+            tbodyHtml += '</tr>';
+        });
+
+        container.innerHTML = `
+            <div class="tt-matrix-wrap">
+                <table class="tt-matrix">
+                    <thead>
+                        <tr>
+                            <th class="tt-col-time">ម៉ោង (ថ្ងៃ${escTtHtml(dayName)})</th>
+                            ${DEFAULT_CLASSES.map(cls => `<th>ថ្នាក់ ${cls}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>${tbodyHtml}</tbody>
+                </table>
+            </div>`;
+    }
+
+    function openTimetableDetail(index) {
+        const raw = (globalData.timetable || [])[index];
+        if (!raw) return;
+        const s = getSlotFields(raw, index);
+        const c = getSubjectColor(s.subject);
+        const tContact = getMasterTeacherContact(s.teacher);
+        const tgUrl = tContact && tContact.telegram ? formatTg(tContact.telegram) : '';
+        const body = document.getElementById('tt-detail-body');
+        const title = document.getElementById('tt-detail-title');
+        if (title) title.textContent = `📚 ${s.subject || 'ម៉ោងសិក្សា'} — ថ្នាក់ ${s.cls}`;
+        if (body) {
+            body.innerHTML = `
+                <div style="border-left:4px solid ${c.accent}; background:${c.bg}; padding:12px 14px; border-radius:12px; margin-bottom:14px;">
+                    <div style="font-size:1rem; font-weight:700; color:#0f172a;">${escTtHtml(s.subject)}</div>
+                    <div style="font-size:0.84rem; color:#475569; margin-top:4px;">📅 ថ្ងៃ${escTtHtml(s.day)} · ⏰ ${escTtHtml(s.time)}</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px; font-size:0.88rem; margin-bottom:14px;">
+                    <div><strong>🏫 ថ្នាក់រៀន៖</strong> ${escTtHtml(s.cls)}</div>
+                    <div><strong>👨‍🏫 គ្រូបង្រៀន៖</strong> ${escTtHtml(s.teacher || 'មិនទាន់កំណត់')}</div>
+                    ${tContact && tContact.phone ? `<div><strong>📞 លេខទូរសព្ទ៖</strong> ${escTtHtml(tContact.phone)}</div>` : ''}
+                    ${s.room ? `<div><strong>🚪 បន្ទប់រៀន៖</strong> ${escTtHtml(s.room)}</div>` : ''}
+                    ${s.note ? `<div><strong>📝 កំណត់សម្គាល់៖</strong> ${escTtHtml(s.note)}</div>` : ''}
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-action" style="flex:1;" onclick="closeTimetableDetailModal(); jumpToAttendanceFromSlotByIndex(${s.index})">📝 បញ្ចូលវត្តមាន</button>
+                    ${tContact && tContact.phone ? `<a href="tel:${escTtHtml(tContact.phone)}" class="btn-action btn-success" style="flex:1;">📞 ហៅគ្រូ</a>` : ''}
+                    ${tgUrl ? `<a href="${tgUrl}" target="_blank" class="btn-action" style="flex:1; background:var(--telegram-gradient);">✈️ Telegram</a>` : ''}
+                    ${isAdmin ? `<button type="button" class="btn-action btn-warning" style="flex:1;" onclick="closeTimetableDetailModal(); openEditTimetableSlot(${s.index})">✏️ កែសម្រួល</button>` : ''}
+                </div>`;
+        }
+        const modal = document.getElementById('timetableDetailModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeTimetableDetailModal() {
+        const modal = document.getElementById('timetableDetailModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function jumpToAttendanceFromSlotByIndex(index) {
+        const raw = (globalData.timetable || [])[index];
+        if (!raw) return;
+        const s = getSlotFields(raw, index);
+        jumpToAttendanceFromSlot(s.cls, s.subject);
+    }
+
+    function jumpToAttendanceFromSlot(cls, subj) {
+        const dailyCls = document.getElementById('daily-class');
+        const dailySubj = document.getElementById('daily-subject');
+        const dailyDate = document.getElementById('daily-date');
+        if (dailyCls && cls) dailyCls.value = cls;
+        if (dailyDate) dailyDate.valueAsDate = new Date();
+        if (dailySubj && subj) {
+            const clean = String(subj).toLowerCase();
+            const opts = Array.from(dailySubj.options);
+            let matched = opts.find(o => o.value === subj || o.text === subj);
+            if (!matched) {
+                matched = opts.find(o => clean.includes(o.value.toLowerCase()) || o.text.toLowerCase().includes(clean));
+            }
+            if (!matched && (clean.includes('កុំព្យូទ័រ') || clean.includes('ict'))) {
+                matched = opts.find(o => o.value.includes('ព័ត៌មាន'));
+            }
+            if (!matched && clean.includes('កីឡា')) {
+                matched = opts.find(o => o.value.includes('អប់រំកាយ'));
+            }
+            if (matched) dailySubj.value = matched.value;
+        }
+        goTab('tab-daily');
+        loadDailyData();
+    }
+
+    // ---------- Unified Add/Edit Slot Modal ----------
+    function renderModalPeriodPresets(activeTime) {
+        const wrap = document.getElementById('edit-tt-presets');
+        if (!wrap) return;
+        const periods = getTimetablePeriods();
+        wrap.innerHTML = periods.map(p => {
+            const isAct = p.time === activeTime;
+            return `<button type="button" class="tt-preset-pill ${isAct ? 'active' : ''}" onclick="selectModalPreset('${escTtHtml(p.time)}')">${escTtHtml(p.label)} (${escTtHtml(p.time)})</button>`;
+        }).join('');
+    }
+
+    function selectModalPreset(timeStr) {
+        const timeEl = document.getElementById('edit-tt-time');
+        if (timeEl) timeEl.value = timeStr;
+        const parsed = parseTimeRange(timeStr);
+        const stEl = document.getElementById('edit-tt-start');
+        const enEl = document.getElementById('edit-tt-end');
+        if (stEl) stEl.value = parsed.startStr || '';
+        if (enEl) enEl.value = parsed.endStr || '';
+        renderModalPeriodPresets(timeStr);
+        checkModalConflicts();
+    }
+
+    function syncModalTimeFromPickers() {
+        const st = document.getElementById('edit-tt-start')?.value || '';
+        const en = document.getElementById('edit-tt-end')?.value || '';
+        const timeEl = document.getElementById('edit-tt-time');
+        if (st && en && timeEl) {
+            timeEl.value = st + '-' + en;
+            renderModalPeriodPresets(timeEl.value);
+            checkModalConflicts();
+        }
+    }
+
+    function onModalTimeTextInput() {
+        const val = document.getElementById('edit-tt-time')?.value || '';
+        const parsed = parseTimeRange(val);
+        const stEl = document.getElementById('edit-tt-start');
+        const enEl = document.getElementById('edit-tt-end');
+        if (parsed.valid) {
+            if (stEl) stEl.value = parsed.startStr;
+            if (enEl) enEl.value = parsed.endStr;
+        }
+        renderModalPeriodPresets(parsed.formatted || val);
+        checkModalConflicts();
+    }
+
+    function onModalTimetableSubjectChange() {
+        const cls = document.getElementById('edit-tt-class')?.value || '';
+        const subj = document.getElementById('edit-tt-subject')?.value || '';
+        const teacherEl = document.getElementById('edit-tt-teacher');
+        const hintEl = document.getElementById('edit-tt-teacher-hint');
+        const suggested = suggestTeacherForClassSubject(cls, subj);
+        if (suggested && teacherEl) {
+            if (![...teacherEl.options].some(o => o.value === suggested)) {
+                teacherEl.insertAdjacentHTML('beforeend', `<option value="${escTtHtml(suggested)}">${escTtHtml(suggested)}</option>`);
+            }
+            teacherEl.value = suggested;
+            if (hintEl) {
+                hintEl.style.display = 'block';
+                hintEl.textContent = `💡 ភ្ជាប់គ្រូបង្រៀនស្វ័យប្រវត្តិតាមមុខវិជ្ជាថ្នាក់ ${cls}៖ ${suggested}`;
+            }
+        } else if (hintEl) {
+            hintEl.style.display = 'none';
+        }
+        checkModalConflicts();
+    }
+
+    function onModalTimetableFieldChange() {
+        onModalTimetableSubjectChange();
+        checkModalConflicts();
+    }
+
+    function checkModalConflicts() {
+        const box = document.getElementById('edit-tt-conflict-box');
+        if (!box) return;
+        const idx = parseInt(document.getElementById('edit-tt-index')?.value || '-1', 10);
+        const cls = document.getElementById('edit-tt-class')?.value || '';
+        const day = document.getElementById('edit-tt-day')?.value || '';
+        const time = document.getElementById('edit-tt-time')?.value.trim() || '';
+        const teacher = document.getElementById('edit-tt-teacher')?.value.trim() || '';
+        const room = document.getElementById('edit-tt-room')?.value.trim() || '';
+        if (!time || !day) { box.style.display = 'none'; return; }
+
+        const msgs = findSlotConflicts({ cls, day, time, teacher, room }, idx);
+        if (msgs.length) {
+            box.style.display = 'block';
+            box.innerHTML = '<strong>⚠️ ប្រយ័ត្នការជាន់ម៉ោង៖</strong><br>' + msgs.map(m => '• ' + escTtHtml(m)).join('<br>');
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+    function openTimetableSlotModal(prefill) {
+        if (!isAdmin) return alert('🔒 សម្រាប់តែ Admin ប៉ុណ្ណោះ!');
+        const opts = prefill || {};
+        const defaultCls = opts.cls || document.getElementById('timetable-class')?.value || '7A';
+        const defaultDay = opts.day || ttSelectedDay || 'ច័ន្ទ';
+        const defaultTime = opts.time || (getTimetablePeriods()[0] ? getTimetablePeriods()[0].time : '07:00-07:50');
+
+        document.getElementById('tt-modal-title').textContent = '➕ បន្ថែមម៉ោងកាលវិភាគ';
+        document.getElementById('edit-tt-index').value = '-1';
+        document.getElementById('edit-tt-class').value = defaultCls;
+        document.getElementById('edit-tt-day').value = defaultDay;
+        document.getElementById('edit-tt-time').value = defaultTime;
+
+        const parsed = parseTimeRange(defaultTime);
+        document.getElementById('edit-tt-start').value = parsed.startStr || '';
+        document.getElementById('edit-tt-end').value = parsed.endStr || '';
+
+        populateSubjectDropdowns();
+        fillTeacherSelect('edit-tt-teacher', '');
+        document.getElementById('edit-tt-subject').value = '';
+        document.getElementById('edit-tt-room').value = '';
+        document.getElementById('edit-tt-type').value = 'class';
+        document.getElementById('edit-tt-note').value = '';
+        document.getElementById('edit-tt-teacher-hint').style.display = 'none';
+        document.getElementById('edit-tt-delete-btn').style.display = 'none';
+
+        renderModalPeriodPresets(defaultTime);
+        checkModalConflicts();
+        const modal = document.getElementById('editTimetableModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function openEditTimetableSlot(index) {
+        const raw = (globalData.timetable || [])[index];
+        if (!raw) return;
+        const s = getSlotFields(raw, index);
+
+        document.getElementById('tt-modal-title').textContent = '✏️ កែសម្រួលម៉ោងកាលវិភាគ';
+        document.getElementById('edit-tt-index').value = index;
+        document.getElementById('edit-tt-class').value = s.cls || '7A';
+        document.getElementById('edit-tt-day').value = s.day || 'ច័ន្ទ';
+        document.getElementById('edit-tt-time').value = s.time || '';
+        document.getElementById('edit-tt-start').value = s.parsed.startStr || '';
+        document.getElementById('edit-tt-end').value = s.parsed.endStr || '';
+
+        populateSubjectDropdowns();
+        fillTeacherSelect('edit-tt-teacher', s.teacher || '');
+        const subjEl = document.getElementById('edit-tt-subject');
+        if (subjEl && s.subject) {
+            if (![...subjEl.options].some(o => o.value === s.subject)) {
+                subjEl.insertAdjacentHTML('beforeend', `<option value="${escTtHtml(s.subject)}">${escTtHtml(s.subject)}</option>`);
+            }
+            subjEl.value = s.subject;
+        }
+        document.getElementById('edit-tt-room').value = s.room || '';
+        document.getElementById('edit-tt-type').value = s.type || 'class';
+        document.getElementById('edit-tt-note').value = s.note || '';
+        document.getElementById('edit-tt-teacher-hint').style.display = 'none';
+        document.getElementById('edit-tt-delete-btn').style.display = 'inline-flex';
+
+        renderModalPeriodPresets(s.time);
+        checkModalConflicts();
+        const modal = document.getElementById('editTimetableModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeEditTimetableModal() {
+        const modal = document.getElementById('editTimetableModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function saveEditTimetableSlot() {
+        const index = parseInt(document.getElementById('edit-tt-index').value, 10);
+        const cls = document.getElementById('edit-tt-class').value;
+        const day = document.getElementById('edit-tt-day').value;
+        const rawTime = document.getElementById('edit-tt-time').value.trim();
+        const parsed = parseTimeRange(rawTime);
+        const time = parsed.formatted || rawTime;
+        const subject = document.getElementById('edit-tt-subject').value.trim();
+        const teacher = document.getElementById('edit-tt-teacher').value.trim();
+        const room = document.getElementById('edit-tt-room').value.trim();
+        const type = document.getElementById('edit-tt-type').value || 'class';
+        const note = document.getElementById('edit-tt-note').value.trim();
+
+        if (!time || !subject) return alert('សូមបញ្ចូលម៉ោង និងមុខវិជ្ជា!');
+
+        const conflicts = findSlotConflicts({ cls, day, time, teacher, room }, index);
+        if (conflicts.length && !confirm('⚠️ រកឃើញការជាន់ម៉ោង៖\n• ' + conflicts.join('\n• ') + '\n\nតើអ្នកនៅតែចង់រក្សាទុកមែនទេ?')) {
             return;
         }
 
-        tbody.innerHTML = dayData.map(t => `
-            <tr>
-                <td>${t['ម៉ោង'] || t.Time || '-'}</td>
-                <td><strong>${t['មុខវិជ្ជា'] || '-'}</strong></td>
-                <td>${t['គ្រូបង្រៀន'] || '-'}</td>
-            </tr>
-        `).join('');
+        if (!globalData.timetable) globalData.timetable = [];
+        const record = {
+            ...(index >= 0 && globalData.timetable[index] ? globalData.timetable[index] : {}),
+            'TeacherID': teacherIdByName(teacher),
+            'Class': cls,
+            'ថ្នាក់': cls,
+            'ថ្ងៃ': day,
+            'Day': day,
+            'ម៉ោង': time,
+            'Time': time,
+            'មុខវិជ្ជា': subject,
+            'គ្រូបង្រៀន': teacher,
+            'shift': parsed.shift || 'morning',
+            'room': room,
+            'type': type,
+            'note': note
+        };
+
+        if (index >= 0 && globalData.timetable[index]) {
+            globalData.timetable[index] = record;
+        } else {
+            globalData.timetable.push(record);
+        }
+
+        const done = () => {
+            closeEditTimetableModal();
+            renderDataEntryTimetableList(cls);
+            renderTimetable();
+            renderHomeTodaySchedule();
+            alert(index >= 0 ? '✅ កែកាលវិភាគបានជោគជ័យ!' : '✅ បន្ថែមម៉ោងកាលវិភាគបានជោគជ័យ!');
+        };
+        if (db) {
+            db.ref('timetable').set(cleanForFirebase(globalData.timetable), err => {
+                if (err) alert('❌ ' + err.message);
+                else done();
+            });
+        } else done();
+    }
+
+    function deleteFromEditModal() {
+        const index = parseInt(document.getElementById('edit-tt-index').value, 10);
+        if (index < 0) return;
+        closeEditTimetableModal();
+        deleteTimetableSlot(index);
+    }
+
+    // ---------- Period Settings Modal ----------
+    function openTimetablePeriodsModal() {
+        if (!isAdmin) return alert('🔒 សម្រាប់តែ Admin ប៉ុណ្ណោះ!');
+        document.getElementById('tt-cfg-year').value = timetableSettings.academicYear || '2025-2026';
+        renderPeriodSettingsRows(getTimetablePeriods());
+        document.getElementById('timetablePeriodsModal').style.display = 'flex';
+    }
+
+    function closeTimetablePeriodsModal() {
+        document.getElementById('timetablePeriodsModal').style.display = 'none';
+    }
+
+    function renderPeriodSettingsRows(list) {
+        const wrap = document.getElementById('tt-cfg-periods-list');
+        if (!wrap) return;
+        wrap.innerHTML = list.map((p, i) => `
+            <div class="tt-period-cfg-row" style="display:grid; grid-template-columns:1.2fr 1.1fr 0.9fr auto; gap:6px; align-items:center;">
+                <input type="text" class="tt-cfg-label" value="${escTtHtml(p.label)}" placeholder="ម៉ោងទី...">
+                <input type="text" class="tt-cfg-time" value="${escTtHtml(p.time)}" placeholder="07:00-07:50">
+                <select class="tt-cfg-shift">
+                    <option value="morning" ${p.shift === 'morning' ? 'selected' : ''}>ព្រឹក</option>
+                    <option value="afternoon" ${p.shift === 'afternoon' ? 'selected' : ''}>រសៀល</option>
+                </select>
+                <button type="button" class="tt-btn danger" style="padding:6px 9px;" onclick="this.parentElement.remove()">✕</button>
+            </div>`).join('');
+    }
+
+    function addTimetablePeriodRow(shift) {
+        const wrap = document.getElementById('tt-cfg-periods-list');
+        if (!wrap) return;
+        const count = wrap.querySelectorAll('.tt-period-cfg-row').length + 1;
+        const defTime = shift === 'afternoon' ? '13:00-13:50' : '07:00-07:50';
+        wrap.insertAdjacentHTML('beforeend', `
+            <div class="tt-period-cfg-row" style="display:grid; grid-template-columns:1.2fr 1.1fr 0.9fr auto; gap:6px; align-items:center;">
+                <input type="text" class="tt-cfg-label" value="ម៉ោងទី${count}" placeholder="ម៉ោងទី...">
+                <input type="text" class="tt-cfg-time" value="${defTime}" placeholder="07:00-07:50">
+                <select class="tt-cfg-shift">
+                    <option value="morning" ${shift === 'morning' ? 'selected' : ''}>ព្រឹក</option>
+                    <option value="afternoon" ${shift === 'afternoon' ? 'selected' : ''}>រសៀល</option>
+                </select>
+                <button type="button" class="tt-btn danger" style="padding:6px 9px;" onclick="this.parentElement.remove()">✕</button>
+            </div>`);
+    }
+
+    function resetTimetablePeriodsDefault() {
+        renderPeriodSettingsRows(DEFAULT_TIMETABLE_PERIODS.map(p => ({ ...p })));
+    }
+
+    function saveTimetableSettings() {
+        const year = document.getElementById('tt-cfg-year')?.value.trim() || '2025-2026';
+        const rows = Array.from(document.querySelectorAll('#tt-cfg-periods-list .tt-period-cfg-row'));
+        const periods = rows.map(r => {
+            const label = r.querySelector('.tt-cfg-label').value.trim();
+            const rawTime = r.querySelector('.tt-cfg-time').value.trim();
+            const parsed = parseTimeRange(rawTime);
+            const shift = r.querySelector('.tt-cfg-shift').value;
+            return { label: label || 'ម៉ោង', time: parsed.formatted || rawTime, shift };
+        }).filter(p => p.time);
+
+        if (!periods.length) return alert('សូមមានយ៉ាងហោចណាស់ ១ ម៉ោងសិក្សា!');
+        timetableSettings = { academicYear: year, periods };
+        populateDeTimetablePresets();
+
+        const finish = () => {
+            closeTimetablePeriodsModal();
+            renderTimetable();
+            alert('✅ រក្សាទុកការកំណត់ម៉ោងសិក្សាបានជោគជ័យ!');
+        };
+        if (db) {
+            db.ref('settings/timetable').set(cleanForFirebase(timetableSettings), err => {
+                if (err) alert('❌ ' + err.message);
+                else finish();
+            });
+        } else finish();
+    }
+
+    // ---------- Copy Schedule Modal ----------
+    function openTimetableCopyModal() {
+        if (!isAdmin) return alert('🔒 សម្រាប់តែ Admin ប៉ុណ្ណោះ!');
+        const curCls = document.getElementById('timetable-class')?.value || '7A';
+        const fromEl = document.getElementById('tt-copy-from-class');
+        const toEl = document.getElementById('tt-copy-to-class');
+        if (fromEl) fromEl.value = curCls;
+        if (toEl && toEl.value === curCls) {
+            const alt = DEFAULT_CLASSES.find(c => c !== curCls);
+            if (alt) toEl.value = alt;
+        }
+        document.getElementById('timetableCopyModal').style.display = 'flex';
+    }
+
+    function closeTimetableCopyModal() {
+        document.getElementById('timetableCopyModal').style.display = 'none';
+    }
+
+    function executeTimetableCopy() {
+        const fromCls = document.getElementById('tt-copy-from-class').value;
+        const toCls = document.getElementById('tt-copy-to-class').value;
+        const scope = document.getElementById('tt-copy-scope').value;
+        const autoTeacher = document.getElementById('tt-copy-auto-teacher').checked;
+        const replaceExisting = document.getElementById('tt-copy-replace').checked;
+
+        if (fromCls === toCls) return alert('សូមជ្រើសរើសថ្នាក់ផ្សេងគ្នា!');
+        const all = globalData.timetable || [];
+        const src = all.filter(t => {
+            const c = normalizeSlotClass(t['Class'] || t['ថ្នាក់'] || t.class || '');
+            const d = String(t['ថ្ងៃ'] || t.Day || '').trim();
+            return c === fromCls && (scope === 'ALL' || d === scope);
+        });
+        if (!src.length) return alert(`មិនមានទិន្នន័យកាលវិភាគនៅថ្នាក់ ${fromCls} សម្រាប់ចម្លងទេ!`);
+
+        let next = replaceExisting
+            ? all.filter(t => {
+                const c = normalizeSlotClass(t['Class'] || t['ថ្នាក់'] || t.class || '');
+                const d = String(t['ថ្ងៃ'] || t.Day || '').trim();
+                return !(c === toCls && (scope === 'ALL' || d === scope));
+            })
+            : [...all];
+
+        src.forEach(t => {
+            const subj = String(t['មុខវិជ្ជា'] || '').trim();
+            const mappedTeacher = autoTeacher ? (suggestTeacherForClassSubject(toCls, subj) || t['គ្រូបង្រៀន'] || '') : (t['គ្រូបង្រៀន'] || '');
+            next.push({
+                ...t,
+                'TeacherID': teacherIdByName(mappedTeacher),
+                'Class': toCls,
+                'ថ្នាក់': toCls,
+                'គ្រូបង្រៀន': mappedTeacher
+            });
+        });
+
+        globalData.timetable = next;
+        const finish = () => {
+            closeTimetableCopyModal();
+            const ttCls = document.getElementById('timetable-class');
+            if (ttCls) ttCls.value = toCls;
+            renderTimetable();
+            renderDataEntryTimetableList(toCls);
+            renderHomeTodaySchedule();
+            alert(`✅ ចម្លង ${src.length} ម៉ោង ពីថ្នាក់ ${fromCls} ទៅថ្នាក់ ${toCls} បានជោគជ័យ!`);
+        };
+        if (db) {
+            db.ref('timetable').set(cleanForFirebase(globalData.timetable), err => {
+                if (err) alert('❌ ' + err.message);
+                else finish();
+            });
+        } else finish();
+    }
+
+    // ---------- Conflicts Inspector Modal ----------
+    function openTimetableConflictsModal() {
+        const { list } = detectAllTimetableConflicts();
+        const body = document.getElementById('tt-conflicts-list');
+        if (!body) return;
+        if (!list.length) {
+            body.innerHTML = '<div style="text-align:center; padding:1.5rem; color:#059669; font-weight:700;">✅ គ្មានការជាន់ម៉ោងក្នុងកាលវិភាគទេ!</div>';
+        } else {
+            body.innerHTML = list.map(c => `
+                <div class="tt-conflict-alert" style="margin-top:0; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div><strong>ថ្ងៃ${escTtHtml(c.day)}៖</strong> ${escTtHtml(c.label)}</div>
+                    ${isAdmin ? `<button type="button" class="tt-btn" onclick="closeTimetableConflictsModal(); openEditTimetableSlot(${c.indices[0]})">✏️ កែ</button>` : ''}
+                </div>`).join('');
+        }
+        document.getElementById('timetableConflictsModal').style.display = 'flex';
+    }
+
+    function closeTimetableConflictsModal() {
+        document.getElementById('timetableConflictsModal').style.display = 'none';
+    }
+
+    // ---------- Official A4 Print / PDF ----------
+    function printTimetable() {
+        const printArea = document.getElementById('timetablePrintArea');
+        if (!printArea) return window.print();
+
+        const isTeacherView = ttViewMode === 'teacher';
+        const cls = document.getElementById('timetable-class')?.value || '7A';
+        const tName = document.getElementById('tt-teacher-filter')?.value || '';
+        const shiftFilter = document.getElementById('tt-shift-filter')?.value || 'all';
+        const schoolName = (schoolInfo.name || '').trim() || DEFAULT_SCHOOL_NAME;
+        const year = timetableSettings.academicYear || '2025-2026';
+
+        const allSlots = (globalData.timetable || []).map((t, i) => getSlotFields(t, i));
+        const scoped = isTeacherView
+            ? allSlots.filter(s => tName && canonName(s.teacher) === canonName(tName))
+            : allSlots.filter(s => s.cls === cls);
+        const rows = getCombinedTimeRows(scoped, shiftFilter);
+        const hr = !isTeacherView ? findHomeroomForClass(cls) : null;
+        const hrName = hr ? (hr['ឈ្មោះ'] || hr.name || '..................................') : '..................................';
+
+        const logoHtml = isValidLogo(schoolInfo.logo) ? `<img src="${schoolInfo.logo}" alt="Logo">` : '';
+        const titleText = isTeacherView ? `កាលវិភាគបង្រៀនប្រចាំសប្តាហ៍ — ${tName}` : `កាលវិភាគសិក្សាប្រចាំសប្តាហ៍ — ថ្នាក់ទី ${cls}`;
+
+        let lastShift = null;
+        let bodyRows = '';
+        rows.forEach(row => {
+            if (shiftFilter === 'all' && row.shift !== lastShift) {
+                lastShift = row.shift;
+                bodyRows += `<tr><td colspan="${TT_SCHOOL_DAYS.length + 1}" style="background:#f1f5f9; font-weight:700; text-align:left; padding-left:8px;">${row.shift === 'morning' ? 'វេនព្រឹក' : 'វេនរសៀល'}</td></tr>`;
+            }
+            bodyRows += `<tr>
+                <td style="font-weight:700; background:#f8fafc;"><div>${escTtHtml(row.label)}</div><div>${escTtHtml(row.time)}</div></td>
+                ${TT_SCHOOL_DAYS.map(d => {
+                    const cell = scoped.filter(s => s.day === d && (s.time === row.time || s.rawTime === row.time));
+                    if (!cell.length) return '<td></td>';
+                    return '<td>' + cell.map(s => `
+                        <div style="font-weight:700;">${escTtHtml(s.subject)}</div>
+                        <div style="font-size:9px; color:#334155;">${isTeacherView ? 'ថ្នាក់ ' + escTtHtml(s.cls) : escTtHtml(s.teacher || '')}</div>
+                        ${s.room ? `<div style="font-size:8.5px; color:#475569;">(${escTtHtml(s.room)})</div>` : ''}
+                    `).join('<hr style="margin:2px 0; border:none; border-top:1px dashed #cbd5e1;">') + '</td>';
+                }).join('')}
+            </tr>`;
+        });
+
+        printArea.innerHTML = `
+            <div class="tt-print-head">
+                <div class="tt-print-school">
+                    ${logoHtml}
+                    <div>
+                        <div style="font-size:12px; font-weight:800;">${escTtHtml(schoolName)}</div>
+                        <div style="font-size:10px; color:#475569;">ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</div>
+                    </div>
+                </div>
+                <div class="tt-print-motto">
+                    ព្រះរាជាណាចក្រកម្ពុជា<br>
+                    ជាតិ សាសនា ព្រះមហាក្សត្រ
+                </div>
+            </div>
+            <div class="tt-print-title">
+                <h2>${escTtHtml(titleText)}</h2>
+                <p>ឆ្នាំសិក្សា ${escTtHtml(year)}${!isTeacherView ? ' · គ្រូបន្ទុកថ្នាក់៖ ' + escTtHtml(hrName) : ''} · សរុប ${scoped.length} ម៉ោង/សប្តាហ៍</p>
+            </div>
+            <table class="tt-print-table">
+                <thead>
+                    <tr>
+                        <th style="width:95px;">ម៉ោងសិក្សា</th>
+                        ${TT_SCHOOL_DAYS.map(d => `<th>ថ្ងៃ${d}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+            </table>
+            <div class="tt-print-sign">
+                <div>
+                    បានឃើញ និងឯកភាព<br>
+                    <strong>នាយកសាលា</strong><br><br><br>
+                    ..........................................
+                </div>
+                <div>
+                    ថ្ងៃទី......... ខែ......... ឆ្នាំ.........<br>
+                    <strong>${isTeacherView ? 'គ្រូបង្រៀន' : 'គ្រូបន្ទុកថ្នាក់'}</strong><br><br><br>
+                    ${isTeacherView ? escTtHtml(tName || '..........................................') : escTtHtml(hrName)}
+                </div>
+            </div>`;
+
+        document.body.classList.add('printing-timetable');
+        const cleanup = () => {
+            document.body.classList.remove('printing-timetable');
+            window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+        setTimeout(cleanup, 1500);
+    }
+
+    // ---------- Data Entry Section 3 Helpers ----------
+    function populateDeTimetablePresets() {
+        const sel = document.getElementById('de-timetable-preset');
+        if (!sel) return;
+        const periods = getTimetablePeriods();
+        sel.innerHTML = '<option value="">-- ជ្រើសម៉ោងសិក្សា --</option>' +
+            periods.map(p => `<option value="${escTtHtml(p.time)}">${escTtHtml(p.label)} (${escTtHtml(p.time)})</option>`).join('');
+    }
+
+    function onDePeriodPresetChange() {
+        const val = document.getElementById('de-timetable-preset')?.value || '';
+        const input = document.getElementById('de-timetable-time');
+        if (val && input) input.value = val;
+    }
+
+    function onDeTimetableSubjectChange() {
+        const cls = document.getElementById('data-entry-class')?.value || '';
+        const subj = document.getElementById('de-timetable-subject')?.value || '';
+        const teacherEl = document.getElementById('de-timetable-teacher');
+        const suggested = suggestTeacherForClassSubject(cls, subj);
+        if (suggested && teacherEl) {
+            if (![...teacherEl.options].some(o => o.value === suggested)) {
+                teacherEl.insertAdjacentHTML('beforeend', `<option value="${escTtHtml(suggested)}">${escTtHtml(suggested)}</option>`);
+            }
+            teacherEl.value = suggested;
+        }
     }
 
     // ==================== ADMIN DATA ENTRY FUNCTIONS ====================
@@ -3774,6 +5645,7 @@ function renderStudents() {
 
         populateSubjectDropdowns();
         populateTeacherNameDropdown();
+        populateDeTimetablePresets();
         renderMasterTeachersList();
 
         // Homeroom from database
@@ -4099,18 +5971,26 @@ function renderStudents() {
         return names.sort((a, b) => a.localeCompare(b, 'km'));
     }
 
+    const TIMETABLE_SPECIAL_ACTIVITIES = ['គោរពទង់ជាតិ', 'ប្រជុំថ្នាក់ / បន្ទុកថ្នាក់', 'អប់រំសីលធម៌ / សុខភាព', 'ការងារពលកម្ម / សម្អាត'];
+
     function populateSubjectDropdowns(selectedValue) {
         const names = getSubjectNameList();
+        const ttSet = new Set(names);
+        TIMETABLE_SPECIAL_ACTIVITIES.forEach(a => ttSet.add(a));
+        const ttNames = Array.from(ttSet);
+
         ['de-subject-subject', 'edit-subject-subject', 'de-timetable-subject', 'edit-tt-subject', 'de-homeroom-subject'].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
+            const isTt = (id === 'de-timetable-subject' || id === 'edit-tt-subject');
+            const list = isTt ? ttNames : names;
             const current = selectedValue !== undefined && (id === 'de-subject-subject' || id === 'edit-subject-subject')
                 ? selectedValue : el.value;
             const currentClean = (current || '').toString().replace(/\s*\(ថ្នាក់\s*[7-9][AB]\)/gi, '').trim();
             el.innerHTML = '<option value="">-- ជ្រើសរើសមុខវិជ្ជា --</option>' +
-                names.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+                list.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
             if (currentClean) {
-                if (!names.includes(currentClean)) {
+                if (!list.includes(currentClean)) {
                     el.insertAdjacentHTML('beforeend', `<option value="${currentClean.replace(/"/g, '&quot;')}">${currentClean}</option>`);
                 }
                 el.value = currentClean;
@@ -4196,6 +6076,7 @@ function renderStudents() {
         fillTeacherSelect('de-timetable-teacher', undefined);
         fillTeacherSelect('de-homeroom-name', undefined);
         fillTeacherSelect('edit-tt-teacher', undefined);
+        fillTeacherSelect('tt-teacher-filter', undefined);
     }
 
     function onSubjectTeacherNameChange() {
@@ -4592,108 +6473,59 @@ function renderStudents() {
 
         if (!cls) cls = document.getElementById('data-entry-class')?.value || '';
 
-        // Filter by Class (supports both Khmer key and English "Class")
-        const list = (globalData.timetable || []).filter(t => {
-            const tClass = (t['Class'] || t['ថ្នាក់'] || t.class || '').toString().trim();
-            return !cls || tClass === cls || tClass === '' || tClass.includes(cls);
-        });
+        const list = (globalData.timetable || [])
+            .map((t, idx) => getSlotFields(t, idx))
+            .filter(s => !cls || s.cls === cls || s.cls === '' || s.cls.includes(cls))
+            .sort((a, b) => {
+                const da = TT_SCHOOL_DAYS.indexOf(a.day);
+                const dbIdx = TT_SCHOOL_DAYS.indexOf(b.day);
+                if (da !== dbIdx) return (da < 0 ? 99 : da) - (dbIdx < 0 ? 99 : dbIdx);
+                return a.parsed.startMin - b.parsed.startMin;
+            });
 
         if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="padding:12px;color:#64748b;">មិនទាន់មានកាលវិភាគសម្រាប់ថ្នាក់ ${cls} ទេ</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="padding:12px;color:#64748b;">មិនទាន់មានកាលវិភាគសម្រាប់ថ្នាក់ ${escTtHtml(cls)} ទេ</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = list.map((t, i) => {
-            // Find real index in full array for correct delete
-            const realIndex = (globalData.timetable || []).indexOf(t);
-            const tClass = t['Class'] || t['ថ្នាក់'] || t.class || cls || '-';
+        const conflictInfo = detectAllTimetableConflicts();
+
+        tbody.innerHTML = list.map(s => {
+            const hasConf = conflictInfo.badIndices.has(s.index);
             return `
-            <tr>
-                <td><span class="badge">${tClass}</span></td>
-                <td>${t['ថ្ងៃ'] || t.Day || '-'}</td>
-                <td>${t['ម៉ោង'] || t.Time || '-'}</td>
-                <td class="text-left">${t['មុខវិជ្ជា'] || '-'}</td>
-                <td class="text-left">${t['គ្រូបង្រៀន'] || '-'}</td>
+            <tr style="${hasConf ? 'background:#fef2f2;' : ''}">
+                <td><span class="badge">${escTtHtml(s.cls || cls || '-')}</span></td>
+                <td>${escTtHtml(s.day || '-')}</td>
+                <td>${escTtHtml(s.time || '-')} ${hasConf ? '<span title="ជាន់ម៉ោង">⚠️</span>' : ''}</td>
+                <td class="text-left"><strong>${escTtHtml(s.subject || '-')}</strong></td>
+                <td class="text-left">${escTtHtml(s.teacher || '-')}</td>
+                <td>${escTtHtml(s.room || '—')}</td>
                 <td>
                     <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
-                        <button class="btn-action btn-warning" style="padding:4px 8px;font-size:11px;width:auto;" onclick="openEditTimetableSlot(${realIndex})">កែ</button>
-                        <button class="btn-action btn-danger" style="padding:4px 8px;font-size:11px;width:auto;" onclick="deleteTimetableSlot(${realIndex})">លុប</button>
+                        <button class="btn-action btn-warning" style="padding:4px 8px;font-size:11px;width:auto;" onclick="openEditTimetableSlot(${s.index})">កែ</button>
+                        <button class="btn-action btn-danger" style="padding:4px 8px;font-size:11px;width:auto;" onclick="deleteTimetableSlot(${s.index})">លុប</button>
                     </div>
                 </td>
             </tr>`;
         }).join('');
     }
 
-    function openEditTimetableSlot(index) {
-        const t = (globalData.timetable || [])[index];
-        if (!t) return;
-        document.getElementById('edit-tt-index').value = index;
-        document.getElementById('edit-tt-day').value = t['ថ្ងៃ'] || t.Day || 'ច័ន្ទ';
-        document.getElementById('edit-tt-time').value = t['ម៉ោង'] || t.Time || '';
-        populateSubjectDropdowns();
-        fillTeacherSelect('edit-tt-teacher', t['គ្រូបង្រៀន'] || '');
-        const subj = (t['មុខវិជ្ជា'] || '').toString().trim();
-        const subjEl = document.getElementById('edit-tt-subject');
-        if (subjEl && subj) {
-            if (![...subjEl.options].some(o => o.value === subj)) {
-                subjEl.insertAdjacentHTML('beforeend', `<option value="${subj.replace(/"/g,'&quot;')}">${subj}</option>`);
-            }
-            subjEl.value = subj;
-        }
-        const modal = document.getElementById('editTimetableModal');
-        if (modal) modal.style.display = 'flex';
-    }
-
-    function closeEditTimetableModal() {
-        const modal = document.getElementById('editTimetableModal');
-        if (modal) modal.style.display = 'none';
-    }
-
-    function saveEditTimetableSlot() {
-        const index = parseInt(document.getElementById('edit-tt-index').value, 10);
-        if (index < 0 || !globalData.timetable || !globalData.timetable[index]) return;
-        const cls = document.getElementById('data-entry-class')?.value || globalData.timetable[index]['Class'] || '';
-        const day = document.getElementById('edit-tt-day').value;
-        const time = document.getElementById('edit-tt-time').value.trim();
-        const subject = document.getElementById('edit-tt-subject').value.trim();
-        const teacher = document.getElementById('edit-tt-teacher').value.trim();
-        if (!time || !subject) return alert('សូមបញ្ចូលម៉ោង និងមុខវិជ្ជា!');
-
-        globalData.timetable[index] = {
-            ...globalData.timetable[index],
-            'TeacherID': teacherIdByName(teacher),
-            'Class': cls,
-            'ថ្នាក់': cls,
-            'ថ្ងៃ': day,
-            'Day': day,
-            'ម៉ោង': time,
-            'Time': time,
-            'មុខវិជ្ជា': subject,
-            'គ្រូបង្រៀន': teacher
-        };
-
-        const done = () => {
-            closeEditTimetableModal();
-            renderDataEntryTimetableList(cls);
-            renderTimetable();
-            alert('✅ កែកាលវិភាគបានជោគជ័យ!');
-        };
-        if (db) {
-            db.ref('timetable').set(globalData.timetable, err => {
-                if (err) alert('❌ ' + err.message);
-                else done();
-            });
-        } else done();
-    }
-
     function addTimetableSlot() {
         const cls = document.getElementById('data-entry-class').value;
         const day = document.getElementById('de-timetable-day').value;
-        const time = document.getElementById('de-timetable-time').value.trim();
+        const rawTime = document.getElementById('de-timetable-time').value.trim();
+        const parsed = parseTimeRange(rawTime);
+        const time = parsed.formatted || rawTime;
         const subject = document.getElementById('de-timetable-subject').value.trim();
         const teacher = document.getElementById('de-timetable-teacher').value.trim();
+        const room = (document.getElementById('de-timetable-room')?.value || '').trim();
 
         if (!time || !subject) return alert('សូមបញ្ចូលម៉ោង និងមុខវិជ្ជា!');
+
+        const conflicts = findSlotConflicts({ cls, day, time, teacher, room }, -1);
+        if (conflicts.length && !confirm('⚠️ រកឃើញការជាន់ម៉ោង៖\n• ' + conflicts.join('\n• ') + '\n\nតើអ្នកនៅតែចង់បន្ថែមមែនទេ?')) {
+            return;
+        }
 
         if (!globalData.timetable) globalData.timetable = [];
 
@@ -4706,26 +6538,32 @@ function renderStudents() {
             'ម៉ោង': time,
             'Time': time,
             'មុខវិជ្ជា': subject,
-            'គ្រូបង្រៀន': teacher
+            'គ្រូបង្រៀន': teacher,
+            'shift': parsed.shift || 'morning',
+            'room': room,
+            'type': 'class'
         });
 
         document.getElementById('de-timetable-time').value = '';
+        if (document.getElementById('de-timetable-preset')) document.getElementById('de-timetable-preset').value = '';
         document.getElementById('de-timetable-subject').value = '';
         document.getElementById('de-timetable-teacher').value = '';
+        if (document.getElementById('de-timetable-room')) document.getElementById('de-timetable-room').value = '';
 
-        if (db) {
-            db.ref('timetable').set(globalData.timetable, err => {
-                if (err) alert('❌ មានបញ្ហា៖ ' + err.message);
-                else {
-                    alert('✅ បន្ថែមម៉ោងសម្រាប់ថ្នាក់ ' + cls + ' បានជោគជ័យ!');
-                    renderDataEntryTimetableList(cls);
-                    renderTimetable();
-                }
-            });
-        } else {
-            alert('✅ បន្ថែមក្នុង Memory រួចរាល់!');
+        const finish = (msg) => {
+            alert(msg);
             renderDataEntryTimetableList(cls);
             renderTimetable();
+            renderHomeTodaySchedule();
+        };
+
+        if (db) {
+            db.ref('timetable').set(cleanForFirebase(globalData.timetable), err => {
+                if (err) alert('❌ មានបញ្ហា៖ ' + err.message);
+                else finish('✅ បន្ថែមម៉ោងសម្រាប់ថ្នាក់ ' + cls + ' បានជោគជ័យ!');
+            });
+        } else {
+            finish('✅ បន្ថែមក្នុង Memory រួចរាល់!');
         }
     }
 
@@ -4735,14 +6573,15 @@ function renderStudents() {
         globalData.timetable.splice(index, 1);
 
         const cls = document.getElementById('data-entry-class')?.value || '';
-        if (db) {
-            db.ref('timetable').set(globalData.timetable, () => {
-                renderDataEntryTimetableList(cls);
-                renderTimetable();
-            });
-        } else {
+        const refresh = () => {
             renderDataEntryTimetableList(cls);
             renderTimetable();
+            renderHomeTodaySchedule();
+        };
+        if (db) {
+            db.ref('timetable').set(cleanForFirebase(globalData.timetable), refresh);
+        } else {
+            refresh();
         }
     }
 
@@ -5487,7 +7326,14 @@ function exportPDF(mode){
     students = state.students;
   }
   area.innerHTML = students.map(buildReportPage).join('');
+  document.body.classList.add('printing-conduct-eval');
+  const cleanup = () => {
+    document.body.classList.remove('printing-conduct-eval');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
   window.print();
+  setTimeout(cleanup, 1500);
 }
 
 // ហៅ initConductEval() ពី window.onload សំខាន់នៅចុងបញ្ចប់ Index.html
@@ -5524,40 +7370,193 @@ function initConductEval(){
     </div>
 </div>
 
-<!-- Edit Timetable Modal -->
-<div id="editTimetableModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.6); z-index:10001; align-items:center; justify-content:center;">
-    <div style="background:white; padding:1.5rem; border-radius:16px; width:90%; max-width:420px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
-        <h3 style="margin:0 0 1rem 0; font-size:1.1rem;">✏️ កែសម្រួលកាលវិភាគ</h3>
-        <input type="hidden" id="edit-tt-index">
-        <div class="form-group" style="margin-bottom:10px;">
-            <label>ថ្ងៃ៖</label>
-            <select id="edit-tt-day">
-                <option value="ច័ន្ទ">ច័ន្ទ</option>
-                <option value="អង្គារ">អង្គារ</option>
-                <option value="ពុធ">ពុធ</option>
-                <option value="ព្រហស្បតិ៍">ព្រហស្បតិ៍</option>
-                <option value="សុក្រ">សុក្រ</option>
-                <option value="សៅរ៍">សៅរ៍</option>
-            </select>
+<!-- Unified Add/Edit Timetable Slot Modal -->
+<div id="editTimetableModal" class="tt-modal-overlay">
+    <div class="tt-modal-card">
+        <div class="tt-modal-head">
+            <h3 id="tt-modal-title">✏️ កែសម្រួលកាលវិភាគ</h3>
+            <button type="button" class="tt-modal-close" onclick="closeEditTimetableModal()">✕</button>
         </div>
-        <div class="form-group" style="margin-bottom:10px;">
-            <label>ម៉ោង៖</label>
-            <input type="text" id="edit-tt-time" placeholder="07:00-08:00">
+        <input type="hidden" id="edit-tt-index" value="-1">
+        <div class="tt-form-grid">
+            <div class="form-group">
+                <label>ថ្នាក់៖</label>
+                <select id="edit-tt-class" onchange="onModalTimetableFieldChange()">
+                    <option value="7A">ថ្នាក់ 7A</option>
+                    <option value="7B">ថ្នាក់ 7B</option>
+                    <option value="8A">ថ្នាក់ 8A</option>
+                    <option value="8B">ថ្នាក់ 8B</option>
+                    <option value="9A">ថ្នាក់ 9A</option>
+                    <option value="9B">ថ្នាក់ 9B</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ថ្ងៃ៖</label>
+                <select id="edit-tt-day" onchange="checkModalConflicts()">
+                    <option value="ច័ន្ទ">ច័ន្ទ</option>
+                    <option value="អង្គារ">អង្គារ</option>
+                    <option value="ពុធ">ពុធ</option>
+                    <option value="ព្រហស្បតិ៍">ព្រហស្បតិ៍</option>
+                    <option value="សុក្រ">សុក្រ</option>
+                    <option value="សៅរ៍">សៅរ៍</option>
+                </select>
+            </div>
+            <div class="form-group tt-form-full">
+                <label>ជ្រើសម៉ោងស្តង់ដារ (ចុចរហ័ស)៖</label>
+                <div class="tt-preset-pills" id="edit-tt-presets"></div>
+            </div>
+            <div class="form-group">
+                <label>ម៉ោងចាប់ផ្តើម៖</label>
+                <input type="time" id="edit-tt-start" onchange="syncModalTimeFromPickers()">
+            </div>
+            <div class="form-group">
+                <label>ម៉ោងបញ្ចប់៖</label>
+                <input type="time" id="edit-tt-end" onchange="syncModalTimeFromPickers()">
+            </div>
+            <div class="form-group tt-form-full">
+                <label>ឬ បញ្ចូលម៉ោងជាអក្សរ៖</label>
+                <input type="text" id="edit-tt-time" placeholder="07:00-07:50" oninput="onModalTimeTextInput()">
+            </div>
+            <div class="form-group tt-form-full">
+                <label>មុខវិជ្ជា / សកម្មភាព៖</label>
+                <select id="edit-tt-subject" onchange="onModalTimetableSubjectChange()"><option value="">-- ជ្រើសរើសមុខវិជ្ជា --</option></select>
+            </div>
+            <div class="form-group tt-form-full">
+                <label>គ្រូបង្រៀន៖</label>
+                <select id="edit-tt-teacher" onchange="checkModalConflicts()"><option value="">-- ជ្រើសរើសគ្រូ (ឬទទេសម្រាប់សកម្មភាពរួម) --</option></select>
+                <div id="edit-tt-teacher-hint" class="tt-info-hint" style="display:none;"></div>
+            </div>
+            <div class="form-group">
+                <label>បន្ទប់រៀន (បើមាន)៖</label>
+                <input type="text" id="edit-tt-room" placeholder="ឧ. បន្ទប់ 01" oninput="checkModalConflicts()">
+            </div>
+            <div class="form-group">
+                <label>ប្រភេទម៉ោង៖</label>
+                <select id="edit-tt-type">
+                    <option value="class">📚 ម៉ោងសិក្សាធម្មតា</option>
+                    <option value="ceremony">🇰🇭 គោរពទង់ជាតិ / ប្រជុំថ្នាក់</option>
+                    <option value="activity">🎯 សកម្មភាពក្រៅម៉ោង / ក្លឹប</option>
+                </select>
+            </div>
+            <div class="form-group tt-form-full">
+                <label>កំណត់សម្គាល់ (Note)៖</label>
+                <input type="text" id="edit-tt-note" placeholder="ឧ. មន្ទីរពិសោធន៍ / វេនពិសេស...">
+            </div>
         </div>
-        <div class="form-group" style="margin-bottom:10px;">
-            <label>មុខវិជ្ជា៖</label>
-            <select id="edit-tt-subject"><option value="">-- ជ្រើសរើស --</option></select>
-        </div>
-        <div class="form-group" style="margin-bottom:14px;">
-            <label>គ្រូបង្រៀន៖</label>
-            <select id="edit-tt-teacher"><option value="">-- ជ្រើសរើស --</option></select>
-        </div>
-        <div style="display:flex; gap:10px;">
-            <button class="btn-action" style="flex:1;" onclick="saveEditTimetableSlot()">💾 រក្សាទុក</button>
-            <button class="btn-action btn-danger" style="flex:1;" onclick="closeEditTimetableModal()">បោះបង់</button>
+        <div id="edit-tt-conflict-box" class="tt-conflict-alert" style="display:none;"></div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="button" class="btn-action" style="flex:1;" onclick="saveEditTimetableSlot()">💾 រក្សាទុក</button>
+            <button type="button" class="btn-action btn-danger" id="edit-tt-delete-btn" style="flex:0 0 auto; width:auto; display:none;" onclick="deleteFromEditModal()">🗑️ លុប</button>
+            <button type="button" class="btn-action btn-warning" style="flex:0 0 auto; width:auto;" onclick="closeEditTimetableModal()">បិទ</button>
         </div>
     </div>
 </div>
+
+<!-- Timetable Slot Detail Modal (for View/Quick Actions) -->
+<div id="timetableDetailModal" class="tt-modal-overlay">
+    <div class="tt-modal-card" style="max-width:430px;">
+        <div class="tt-modal-head">
+            <h3 id="tt-detail-title">ព័ត៌មានម៉ោងសិក្សា</h3>
+            <button type="button" class="tt-modal-close" onclick="closeTimetableDetailModal()">✕</button>
+        </div>
+        <div id="tt-detail-body"></div>
+    </div>
+</div>
+
+<!-- Timetable Bell Schedule & Academic Year Settings Modal -->
+<div id="timetablePeriodsModal" class="tt-modal-overlay">
+    <div class="tt-modal-card" style="max-width:560px;">
+        <div class="tt-modal-head">
+            <h3>⚙️ កំណត់ម៉ោងសិក្សាស្តង់ដារ &amp; ឆ្នាំសិក្សា</h3>
+            <button type="button" class="tt-modal-close" onclick="closeTimetablePeriodsModal()">✕</button>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+            <label>ឆ្នាំសិក្សា (Academic Year)៖</label>
+            <input type="text" id="tt-cfg-year" placeholder="ឧ. 2025-2026">
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">កំណត់ម៉ោងរៀនប្រចាំថ្ងៃ (ព្រឹក និង រសៀល)៖</div>
+        <div id="tt-cfg-periods-list" style="display:flex; flex-direction:column; gap:8px; max-height:46vh; overflow-y:auto;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button type="button" class="tt-btn" onclick="addTimetablePeriodRow('morning')">➕ ម៉ោងព្រឹក</button>
+            <button type="button" class="tt-btn" onclick="addTimetablePeriodRow('afternoon')">➕ ម៉ោងរសៀល</button>
+            <button type="button" class="tt-btn" onclick="resetTimetablePeriodsDefault()">↺ ម៉ោងស្តង់ដារដើម</button>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="button" class="btn-action" style="flex:1;" onclick="saveTimetableSettings()">💾 រក្សាទុកការកំណត់</button>
+            <button type="button" class="btn-action btn-danger" style="flex:0 0 auto; width:auto;" onclick="closeTimetablePeriodsModal()">បោះបង់</button>
+        </div>
+    </div>
+</div>
+
+<!-- Timetable Copy Modal -->
+<div id="timetableCopyModal" class="tt-modal-overlay">
+    <div class="tt-modal-card" style="max-width:460px;">
+        <div class="tt-modal-head">
+            <h3>📋 ចម្លងកាលវិភាគរហ័ស</h3>
+            <button type="button" class="tt-modal-close" onclick="closeTimetableCopyModal()">✕</button>
+        </div>
+        <div class="tt-form-grid">
+            <div class="form-group">
+                <label>ចម្លងពីថ្នាក់៖</label>
+                <select id="tt-copy-from-class">
+                    <option value="7A">ថ្នាក់ 7A</option><option value="7B">ថ្នាក់ 7B</option>
+                    <option value="8A">ថ្នាក់ 8A</option><option value="8B">ថ្នាក់ 8B</option>
+                    <option value="9A">ថ្នាក់ 9A</option><option value="9B">ថ្នាក់ 9B</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ទៅកាន់ថ្នាក់៖</label>
+                <select id="tt-copy-to-class">
+                    <option value="7A">ថ្នាក់ 7A</option><option value="7B" selected>ថ្នាក់ 7B</option>
+                    <option value="8A">ថ្នាក់ 8A</option><option value="8B">ថ្នាក់ 8B</option>
+                    <option value="9A">ថ្នាក់ 9A</option><option value="9B">ថ្នាក់ 9B</option>
+                </select>
+            </div>
+            <div class="form-group tt-form-full">
+                <label>វិសាលភាពថ្ងៃ៖</label>
+                <select id="tt-copy-scope">
+                    <option value="ALL">គ្រប់ថ្ងៃទាំងអស់ (ពេញសប្តាហ៍)</option>
+                    <option value="ច័ន្ទ">តែថ្ងៃច័ន្ទ</option>
+                    <option value="អង្គារ">តែថ្ងៃអង្គារ</option>
+                    <option value="ពុធ">តែថ្ងៃពុធ</option>
+                    <option value="ព្រហស្បតិ៍">តែថ្ងៃព្រហស្បតិ៍</option>
+                    <option value="សុក្រ">តែថ្ងៃសុក្រ</option>
+                    <option value="សៅរ៍">តែថ្ងៃសៅរ៍</option>
+                </select>
+            </div>
+            <div class="form-group tt-form-full">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+                    <input type="checkbox" id="tt-copy-auto-teacher" checked style="width:auto;">
+                    ភ្ជាប់គ្រូបង្រៀនថ្មីស្វ័យប្រវត្តិតាមថ្នាក់គោលដៅ (ពីគ្រូមុខវិជ្ជា)
+                </label>
+            </div>
+            <div class="form-group tt-form-full">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+                    <input type="checkbox" id="tt-copy-replace" style="width:auto;">
+                    ជំនួសម៉ោងដែលមានស្រាប់នៅថ្នាក់គោលដៅ
+                </label>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="button" class="btn-action" style="flex:1;" onclick="executeTimetableCopy()">📋 អនុវត្តការចម្លង</button>
+            <button type="button" class="btn-action btn-danger" style="flex:0 0 auto; width:auto;" onclick="closeTimetableCopyModal()">បោះបង់</button>
+        </div>
+    </div>
+</div>
+
+<!-- Timetable Conflicts Modal -->
+<div id="timetableConflictsModal" class="tt-modal-overlay">
+    <div class="tt-modal-card" style="max-width:540px;">
+        <div class="tt-modal-head">
+            <h3>⚠️ បញ្ជីការជាន់ម៉ោងក្នុងកាលវិភាគ</h3>
+            <button type="button" class="tt-modal-close" onclick="closeTimetableConflictsModal()">✕</button>
+        </div>
+        <div id="tt-conflicts-list" style="max-height:55vh; overflow-y:auto;"></div>
+    </div>
+</div>
+
+<!-- Dedicated Printable Area for Official Timetable -->
+<div id="timetablePrintArea"></div>
 
 <!-- Edit Subject Teacher Modal -->
 <div id="editSubjectModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.6); z-index:10001; align-items:center; justify-content:center;">
