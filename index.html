@@ -10,8 +10,8 @@
 
     <!-- Firebase Libraries -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="firebase-config.js" onerror="window.__fbConfigMissing=true"></script>
 
     <!-- html2pdf Library សម្រាប់ Export ជា PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -1365,41 +1365,48 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
 </head>
 <body class="mode-home">
 
-<!-- Login Modal Overlay -->
+<!-- Login Modal Overlay (Firebase Email/Password Auth) -->
 <div id="loginModal" class="login-overlay">
     <div class="login-card">
         <div class="login-logo" id="login-logo">🏫</div>
         <h2 id="login-school-name">អនុវិទ្យាល័យសូទិព្វ</h2>
         <p class="login-sub">ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</p>
 
-        <div class="login-form">
+        <form id="loginForm" class="login-form" onsubmit="event.preventDefault(); handleLogin();">
             <div class="form-group">
-                <label>តួនាទី (Role)៖</label>
-                <select id="modalRole" onchange="toggleTeacherClassInput()">
-                    <option value="admin">1. Admin (អ្នកគ្រប់គ្រងប្រព័ន្ធ)</option>
-                    <option value="director">2. នាយក (Director)</option>
-                    <option value="teacher">3. គ្រូបន្ទុកថ្នាក់ (Teacher)</option>
-                </select>
-            </div>
-
-            <div class="form-group login-class-group" id="teacherClassGroup">
-                <label>ថ្នាក់ដែលទទួលបន្ទុក៖</label>
-                <select id="modalClass">
-                    <option value="7A">ថ្នាក់ 7A</option>
-                    <option value="7B">ថ្នាក់ 7B</option>
-                    <option value="8A">ថ្នាក់ 8A</option>
-                    <option value="8B">ថ្នាក់ 8B</option>
-                    <option value="9A">ថ្នាក់ 9A</option>
-                    <option value="9B">ថ្នាក់ 9B</option>
-                </select>
+                <label for="loginEmail">អ៊ីមែល (Email)៖</label>
+                <input type="email" id="loginEmail" autocomplete="username" placeholder="example@school.com" required style="padding:0.65rem 0.85rem; border:1.5px solid var(--border); border-radius:10px; font-size:0.9rem; width:100%;">
             </div>
 
             <div class="form-group">
-                <label>លេខកូដសម្ងាត់ (Password)៖</label>
-                <input type="password" id="modalPin" placeholder="បញ្ចូលលេខកូដសម្ងាត់...">
+                <label for="loginPassword">ពាក្យសម្ងាត់ (Password)៖</label>
+                <input type="password" id="loginPassword" autocomplete="current-password" placeholder="បញ្ចូលពាក្យសម្ងាត់..." required>
             </div>
 
-            <button type="button" id="loginBtn" class="btn-action login-submit" onclick="handleLogin()">🔑 ចូលប្រើប្រាស់</button>
+            <div id="loginError" style="display:none; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; border-radius:10px; padding:8px 10px; font-size:0.8rem; line-height:1.5;"></div>
+
+            <button type="submit" id="loginBtn" class="btn-action login-submit">🔑 ចូលប្រើប្រាស់</button>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="handlePasswordReset()" style="background:none; border:none; color:var(--primary); font-size:0.8rem; font-weight:600; cursor:pointer; padding:2px 0;">ភ្លេចពាក្យសម្ងាត់?</button>
+                <span style="font-size:0.75rem; color:var(--text-muted);">🔐 Firebase Authentication</span>
+            </div>
+        </form>
+
+        <!-- Shown only if authenticated in Firebase Auth but /users/<uid> profile is missing -->
+        <div id="loginSetupBox" style="display:none; text-align:left; margin-top:8px;">
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:12px; font-size:0.82rem; color:#92400e; line-height:1.6; margin-bottom:12px;">
+                <strong>⚠️ គណនីនេះមិនទាន់មានតួនាទីក្នុងប្រព័ន្ធ (<code>users</code>) ទេ</strong><br>
+                <span>អ៊ីមែល៖ <b id="setupUserEmail"></b></span><br>
+                <span>UID៖ <code id="setupUserUid" style="font-size:0.75rem; word-break:break-all;"></code></span>
+            </div>
+            <div id="setupBootstrapHint" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px; line-height:1.5;">
+                ប្រសិនបើអ្នកជា <b>Admin ដំបូង</b> (មិនទាន់មានអ្នកប្រើប្រាស់ក្នុង Database) អាចចុចប៊ូតុងខាងក្រោមដើម្បីដំឡើងសិទ្ធិ Admin ដំបូង។ បើមិនមែនទេ សូមទាក់ទង Admin ដើម្បីកំណត់តួនាទី។
+            </div>
+            <div style="display:flex; gap:8px; flex-direction:column;">
+                <button type="button" id="btnBootstrapAdmin" class="btn-action" onclick="bootstrapFirstAdmin()">🚀 កំណត់ជា Admin ដំបូង</button>
+                <button type="button" class="btn-action btn-danger" onclick="forceSignOutFromSetup()">🚪 ចាកចេញ / ប្តូរគណនី</button>
+            </div>
         </div>
     </div>
 </div>
@@ -1567,6 +1574,57 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
                     </div>
                 </div>
                 <div class="admin-hint admin-hint-block">Logo និងឈ្មោះនេះនឹងបង្ហាញនៅទំព័រដើម, Sidebar, ទំព័រចូលប្រើ (Login) និងរបាយការណ៍ឥរិយាបថ។</div>
+            </div>
+
+            <div class="admin-card admin-wide">
+                <div class="admin-card-title">👥 គ្រប់គ្រងគណនីអ្នកប្រើប្រាស់ (Firebase Authentication)</div>
+                <div class="admin-hint admin-hint-block admin-hint-top">បង្កើតគណនី Email/Password សម្រាប់គ្រូបន្ទុកថ្នាក់ នាយក ឬ Admin ថ្មី និងកំណត់សិទ្ធិតាមតួនាទី។</div>
+                <div class="control-panel" style="margin-bottom:12px;">
+                    <div class="form-group">
+                        <label>ឈ្មោះអ្នកប្រើប្រាស់៖</label>
+                        <input type="text" id="auth-new-name" placeholder="ឧ. លោកគ្រូ សុខា">
+                    </div>
+                    <div class="form-group">
+                        <label>អ៊ីមែល (Email)៖</label>
+                        <input type="email" id="auth-new-email" placeholder="teacher@school.com" style="padding:0.65rem 0.85rem; border:1.5px solid var(--border); border-radius:10px; font-size:0.9rem; width:100%;">
+                    </div>
+                    <div class="form-group">
+                        <label>ពាក្យសម្ងាត់ (យ៉ាងតិច ៦ តួ)៖</label>
+                        <input type="password" id="auth-new-password" placeholder="••••••">
+                    </div>
+                    <div class="form-group">
+                        <label>តួនាទី៖</label>
+                        <select id="auth-new-role" onchange="onAdminNewUserRoleChange()">
+                            <option value="teacher">គ្រូបន្ទុកថ្នាក់ (Teacher)</option>
+                            <option value="director">នាយក (Director)</option>
+                            <option value="admin">Admin (អ្នកគ្រប់គ្រង)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="auth-new-class-wrap">
+                        <label>ថ្នាក់ទទួលបន្ទុក៖</label>
+                        <select id="auth-new-class">
+                            <option value="7A">7A</option><option value="7B">7B</option>
+                            <option value="8A">8A</option><option value="8B">8B</option>
+                            <option value="9A">9A</option><option value="9B">9B</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-action btn-success" id="auth-create-btn" onclick="adminCreateUserAccount()">➕ បង្កើតគណនី</button>
+                </div>
+                <div id="auth-admin-msg" class="admin-status" style="margin-bottom:10px;"></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ឈ្មោះ</th>
+                                <th>អ៊ីមែល</th>
+                                <th>តួនាទី</th>
+                                <th>ថ្នាក់</th>
+                                <th>សកម្មភាព</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-tbody"></tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="admin-card admin-wide">
@@ -1767,7 +1825,7 @@ body.mode-home .main-content { margin-left: 0; width: 100%; }
     <!-- TAB 4: STUDENTS MANAGEMENT -->
     <div id="tab-students-manage" class="section">
         <div class="section-header">
-            <h3 class="section-title" onclick="toggleAdminMode()" style="cursor: pointer; user-select: none;">
+            <h3 class="section-title">
                 ⚙️ គ្រប់គ្រងបញ្ជីឈ្មោះសិស្ស <span id="admin-indicator" style="font-size: 11px; color: #16a34a; display: none;">(Admin Mode)</span>
             </h3>
         </div>
@@ -2402,20 +2460,32 @@ function getUnifiedStudents() {
 }
 
     // --- FIREBASE CONFIG ---
-    // អានការកំណត់ពី firebase-config.js (ស្ថិតក្នុង .gitignore ដើម្បីកុំឱ្យ Push ឡើង GitHub)
-    const activeFirebaseConfig = (typeof firebaseConfig !== 'undefined' && firebaseConfig && firebaseConfig.apiKey && firebaseConfig.databaseURL)
-        ? firebaseConfig
-        : null;
+    const firebaseConfig = {
+        apiKey: "AIzaSyBxGMMqlZb56vjpozo8soT1byJ9GXvuFu0",
+        authDomain: "sotip-system.firebaseapp.com",
+        databaseURL: "https://sotip-system-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "sotip-system",
+        storageBucket: "sotip-system.firebasestorage.app",
+        messagingSenderId: "854683691449",
+        appId: "1:854683691449:web:077df2e0ea512045856e68"
+    };
 
     let db = null;
+    let auth = null;
     let isFirebaseConnected = false;
+    let mainDbListeners = [];
+    let currentUserProfile = null;
+    let usersDirectory = {};
 
     try {
-        if (typeof firebase !== 'undefined' && activeFirebaseConfig) {
+        if (typeof firebase !== 'undefined' && firebaseConfig && firebaseConfig.apiKey && firebaseConfig.databaseURL) {
             if (!firebase.apps || !firebase.apps.length) {
-                firebase.initializeApp(activeFirebaseConfig);
+                firebase.initializeApp(firebaseConfig);
             }
             db = firebase.database();
+            if (typeof firebase.auth === 'function') {
+                auth = firebase.auth();
+            }
         }
     } catch (e) {
         console.error("Firebase Config Error: ", e);
@@ -2511,90 +2581,134 @@ function getUnifiedStudents() {
         renderHome();
     }
 
-    // --- LOGIN SYSTEM FUNCTIONS ---
-    function toggleTeacherClassInput() {
-        const roleSelect = document.getElementById('modalRole');
-        const classGroup = document.getElementById('teacherClassGroup');
-        if (roleSelect && classGroup) {
-            classGroup.style.display = (roleSelect.value === 'teacher') ? 'block' : 'none';
+    // --- LOGIN SYSTEM FUNCTIONS (Firebase Email/Password Auth) ---
+    function setLoginError(msg) {
+        const el = document.getElementById('loginError');
+        if (!el) return;
+        if (msg) {
+            el.textContent = msg;
+            el.style.display = 'block';
+        } else {
+            el.textContent = '';
+            el.style.display = 'none';
         }
     }
 
-    function handleLogin() {
-        const roleEl = document.getElementById('modalRole');
-        const pinEl = document.getElementById('modalPin');
-        const classEl = document.getElementById('modalClass');
+    function showLoginFormPanel() {
+        const form = document.getElementById('loginForm');
+        const setup = document.getElementById('loginSetupBox');
+        if (form) form.style.display = 'flex';
+        if (setup) setup.style.display = 'none';
+    }
 
-        if (!roleEl || !pinEl) return;
+    function showProfileSetupPanel(user) {
+        const form = document.getElementById('loginForm');
+        const setup = document.getElementById('loginSetupBox');
+        if (form) form.style.display = 'none';
+        if (setup) setup.style.display = 'block';
+        const em = document.getElementById('setupUserEmail');
+        const uid = document.getElementById('setupUserUid');
+        if (em) em.textContent = user.email || '';
+        if (uid) uid.textContent = user.uid || '';
+    }
 
-        const role = roleEl.value;
-        const pin = pinEl.value.trim();
-        const classNum = classEl ? classEl.value.trim() : '';
+    function mapAuthErrorKh(err) {
+        const code = (err && err.code) || '';
+        if (code === 'auth/invalid-email') return '❌ ទម្រង់អ៊ីមែលមិនត្រឹមត្រូវទេ!';
+        if (code === 'auth/user-disabled') return '🔒 គណនីនេះត្រូវបានបិទជាបណ្តោះអាសន្ន!';
+        if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+            return '❌ អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ!';
+        }
+        if (code === 'auth/too-many-requests') return '⏳ ព្យាយាមចូលខុសច្រើនដងពេក សូមរង់ចាំបន្តិចរួចសាកល្បងម្តងទៀត!';
+        if (code === 'auth/network-request-failed') return '⚠️ គ្មានការតភ្ជាប់អ៊ីនធឺណិត!';
+        return '❌ បរាជ័យក្នុងការចូល៖ ' + ((err && err.message) || 'Unknown error');
+    }
 
-        if (!pin) {
-            alert("សូមបញ្ចូលលេខកូដសម្ងាត់!");
+    async function handleLogin() {
+        const emailEl = document.getElementById('loginEmail');
+        const passEl = document.getElementById('loginPassword');
+        const btn = document.getElementById('loginBtn');
+        if (!emailEl || !passEl) return;
+
+        const email = emailEl.value.trim();
+        const password = passEl.value;
+        setLoginError('');
+
+        if (!email || !password) {
+            setLoginError('សូមបញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់!');
+            return;
+        }
+        if (!auth || !db) {
+            setLoginError('❌ មិនទាន់ភ្ជាប់ Firebase Authentication បានទេ!');
             return;
         }
 
-        if (role === 'teacher' && !classNum) {
-            alert("សូមជ្រើសរើសថ្នាក់ដែលទទួលបន្ទុក!");
+        const origText = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ កំពុងផ្ទៀងផ្ទាត់...'; }
+        try {
+            await auth.signInWithEmailAndPassword(email, password);
+            passEl.value = '';
+        } catch (err) {
+            setLoginError(mapAuthErrorKh(err));
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = origText || '🔑 ចូលប្រើប្រាស់'; }
+        }
+    }
+
+    async function handlePasswordReset() {
+        const emailEl = document.getElementById('loginEmail');
+        const email = emailEl ? emailEl.value.trim() : '';
+        setLoginError('');
+        if (!email) {
+            setLoginError('សូមបញ្ចូលអ៊ីមែលរបស់អ្នកជាមុន រួចចុច "ភ្លេចពាក្យសម្ងាត់?"');
             return;
         }
-
-        if (typeof google !== 'undefined' && google.script && google.script.run) {
-            google.script.run
-                .withSuccessHandler(function(isValid) {
-                    if (isValid) {
-                        alert("ចូលប្រើប្រាស់ជោគជ័យ!");
-                        
-                        const modal = document.getElementById('loginModal');
-                        if (modal) modal.style.display = 'none';
-
-                        applyRolePermissions(role, classNum);
-
-                        if (role === 'admin') {
-                            if (!isAdmin) toggleAdminModeForce(true);
-                        } else if (isAdmin) {
-                            toggleAdminModeForce(false);
-                        }
-                        
-                        populateStudentDropdown();
-                        loadDailyData();
-                    } else {
-                        alert("លេខកូដសម្ងាត់មិនត្រឹមត្រូវទេ! សូមព្យាយាមម្តងទៀត។");
-                    }
-                })
-                .withFailureHandler(function(err) {
-                    alert("មានបញ្ហាក្នុងការតភ្ជាប់ទៅ Server៖ " + err.message);
-                })
-                .checkLoginCredentials(role, pin);
-        } else {
-            if (pin === "1234") {
-                alert("ចូលប្រើប្រាស់ជោគជ័យ (Offline/Local)!");
-                const modal = document.getElementById('loginModal');
-                if (modal) modal.style.display = 'none';
-
-                applyRolePermissions(role, classNum);
-
-                if (role === 'admin') toggleAdminModeForce(true);
-                else if (isAdmin) toggleAdminModeForce(false);
-
-                populateStudentDropdown();
-                loadDailyData();
-            } else {
-                alert("លេខកូដសម្ងាត់មិនត្រឹមត្រូវទេ!");
-            }
+        if (!auth) return setLoginError('❌ មិនទាន់ភ្ជាប់ Firebase Auth!');
+        try {
+            await auth.sendPasswordResetEmail(email);
+            alert('📧 តំណភ្ជាប់កំណត់ពាក្យសម្ងាត់ថ្មីត្រូវបានផ្ញើទៅ ' + email + ' រួចហើយ! សូមពិនិត្យ Inbox ឬ Spam។');
+        } catch (err) {
+            setLoginError(mapAuthErrorKh(err));
         }
+    }
+
+    async function bootstrapFirstAdmin() {
+        if (!auth || !db || !auth.currentUser) return;
+        const user = auth.currentUser;
+        const btn = document.getElementById('btnBootstrapAdmin');
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ កំពុងដំឡើង...'; }
+        try {
+            const stamp = (typeof firebase !== 'undefined' && firebase.database && firebase.database.ServerValue)
+                ? firebase.database.ServerValue.TIMESTAMP : Date.now();
+            await db.ref('users/' + user.uid).set({
+                email: user.email || '',
+                name: user.displayName || user.email || 'Admin',
+                role: 'admin',
+                assignedClass: '',
+                createdAt: stamp
+            });
+            alert('✅ កំណត់គណនី Admin ដំបូងបានជោគជ័យ!');
+            await loadAuthenticatedUserSession(user);
+        } catch (err) {
+            alert('❌ មិនអាចកំណត់ Admin ដំបូងបានទេ (ប្រហែលជាមាន Admin ក្នុង Database រួចហើយ ឬមិនទាន់ដាក់ Rules)៖\n' + err.message);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    }
+
+    async function forceSignOutFromSetup() {
+        if (auth) await auth.signOut();
+        showLoginFormPanel();
     }
 
     function toggleAdminModeForce(enable) {
-        isAdmin = enable;
+        isAdmin = !!enable;
         const adminPanel = document.getElementById('admin-csv-panel');
         const adminIndicator = document.getElementById('admin-indicator');
         if (adminPanel) adminPanel.style.display = isAdmin ? 'block' : 'none';
         if (adminIndicator) adminIndicator.style.display = isAdmin ? 'inline' : 'none';
 
-        // Show/Hide Admin Data Entry nav
         document.querySelectorAll('.admin-only').forEach(el => {
             el.style.display = isAdmin ? (el.tagName === 'BUTTON' || el.classList.contains('nav-btn') ? 'flex' : 'block') : 'none';
         });
@@ -2609,31 +2723,184 @@ function getUnifiedStudents() {
         renderHome();
     }
 
-    function toggleAdminMode() {
-        clickCount++;
-        if (clickCount === 1) {
-            clickTimer = setTimeout(() => { clickCount = 0; }, 1000);
-        } else if (clickCount === 3) {
-            clearTimeout(clickTimer);
-            clickCount = 0;
-            if (!isAdmin) {
-                const pwd = prompt("🔐 សូមបញ្ចូលលេខកូដសម្ងាត់ Admin (Password)៖");
-                if (pwd === "1234") {
-                    toggleAdminModeForce(true);
-                    alert("✅ ចូលប្រើប្រាស់ជា Admin Mode បានជោគជ័យ!");
-                } else if(pwd !== null) {
-                    alert("❌ លេខកូដសម្ងាត់មិនត្រឹមត្រូវទេ!");
-                }
-            } else {
-                toggleAdminModeForce(false);
-                alert("🔒 បានចាកចេញពី Admin Mode!");
-            }
-        }
-    }
-
     function hideLoading() {
         const overlay = document.getElementById('loading-overlay');
         if (overlay) overlay.style.display = 'none';
+    }
+
+    function stopRealtimeSync() {
+        if (db && mainDbListeners.length) {
+            mainDbListeners.forEach(item => {
+                try { item.ref.off('value', item.fn); } catch (e) { /* ignore */ }
+            });
+            mainDbListeners = [];
+        }
+        if (typeof stopConductEvalSync === 'function') {
+            try { stopConductEvalSync(); } catch (e) { /* ignore */ }
+        }
+        isFirebaseConnected = false;
+        students = [];
+        attendanceData = {};
+        globalData = {};
+        usersDirectory = {};
+        currentUserProfile = null;
+    }
+
+    function refreshAllViewsAfterSync() {
+        hideLoading();
+        populateStudentDropdown();
+        populateTeacherNameDropdown();
+        populateSubjectDropdowns();
+        loadDailyData();
+        renderHome();
+        if (document.getElementById('tab-data-entry')?.classList.contains('active')) {
+            loadDataEntryForms();
+        }
+        if (document.getElementById('tab-subject-teachers')?.classList.contains('active')) {
+            renderSubjectTeachers();
+        }
+        if (document.getElementById('tab-homeroom')?.classList.contains('active')) {
+            renderHomeroom();
+        }
+        if (document.getElementById('tab-timetable')?.classList.contains('active')) {
+            renderTimetable();
+        }
+        if (document.getElementById('tab-admin')?.classList.contains('active')) {
+            renderAdminUsersList();
+        }
+    }
+
+    function attachNodeListener(path, handler) {
+        const ref = db.ref(path);
+        const fn = ref.on('value', (snapshot) => {
+            isFirebaseConnected = true;
+            handler(snapshot.val());
+            refreshAllViewsAfterSync();
+        }, (error) => {
+            console.error('Firebase Listen Error (' + path + '):', error);
+            const loadingText = document.getElementById('loading-text');
+            if (loadingText) {
+                loadingText.innerHTML = `<span style="color:red;">❌ បរាជ័យក្នុងការតភ្ជាប់ទៅ Firebase (${path})៖</span><br>${error.message}`;
+            }
+        });
+        mainDbListeners.push({ ref, fn });
+    }
+
+    function startRealtimeSync() {
+        if (!db) return;
+        if (mainDbListeners.length) {
+            mainDbListeners.forEach(item => {
+                try { item.ref.off('value', item.fn); } catch (e) { /* ignore */ }
+            });
+            mainDbListeners = [];
+        }
+
+        if (typeof initConductEval === 'function') {
+            try { initConductEval(); } catch(e) { console.error('initConductEval error:', e); }
+        }
+
+        attachNodeListener('students', val => {
+            students = [];
+            if (val) {
+                Object.keys(val).forEach(key => {
+                    students.push(val[key]);
+                });
+            }
+            students.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'km'));
+        });
+
+        attachNodeListener('attendance', val => {
+            attendanceData = val || {};
+        });
+
+        attachNodeListener('subjectTeachers', val => {
+            if (val) {
+                globalData.subjectTeachers = Array.isArray(val) ? val : Object.values(val);
+            } else {
+                globalData.subjectTeachers = [];
+            }
+        });
+
+        attachNodeListener('masterTeachers', val => {
+            if (val) {
+                globalData.masterTeachers = Array.isArray(val) ? val : Object.values(val);
+            } else {
+                globalData.masterTeachers = [];
+            }
+        });
+
+        attachNodeListener('homeroom', val => {
+            if (val) {
+                globalData.homeroom = Array.isArray(val) ? val : Object.values(val);
+            } else {
+                globalData.homeroom = [];
+            }
+        });
+
+        attachNodeListener('timetable', val => {
+            if (val) {
+                globalData.timetable = Array.isArray(val) ? val : Object.values(val);
+            } else {
+                globalData.timetable = [];
+            }
+        });
+
+        attachNodeListener('meta', val => {
+            window.__schemaVersion = val && val.schemaVersion;
+        });
+
+        attachNodeListener('settings', val => {
+            if (val && val.school) {
+                schoolInfo = { name: val.school.name || '', logo: val.school.logo || '' };
+                saveBrandingCache();
+                applyBranding();
+            }
+            if (val && val.timetable) {
+                applyTimetableSettingsData(val.timetable);
+            }
+        });
+
+        if (userRole === 'admin') {
+            attachNodeListener('users', val => {
+                usersDirectory = val || {};
+            });
+        } else {
+            usersDirectory = {};
+        }
+    }
+
+    async function loadAuthenticatedUserSession(user) {
+        const modal = document.getElementById('loginModal');
+        const loadingText = document.getElementById('loading-text');
+        if (loadingText) loadingText.textContent = '⚡ កំពុងផ្ទៀងផ្ទាត់សិទ្ធិអ្នកប្រើប្រាស់...';
+
+        try {
+            const snap = await db.ref('users/' + user.uid).once('value');
+            const profile = snap.val();
+            if (!profile || !['admin', 'director', 'teacher'].includes(profile.role)) {
+                stopRealtimeSync();
+                hideLoading();
+                if (modal) modal.style.display = 'flex';
+                showProfileSetupPanel(user);
+                return;
+            }
+
+            currentUserProfile = { uid: user.uid, email: user.email || '', ...profile };
+            applyRolePermissions(profile.role, profile.assignedClass || '7A');
+            toggleAdminModeForce(profile.role === 'admin');
+            showLoginFormPanel();
+            if (modal) modal.style.display = 'none';
+
+            startRealtimeSync();
+            populateStudentDropdown();
+            loadDailyData();
+        } catch (err) {
+            console.error('Auth profile check failed:', err);
+            hideLoading();
+            if (modal) modal.style.display = 'flex';
+            showLoginFormPanel();
+            setLoginError('❌ មិនអាចអានសិទ្ធិអ្នកប្រើប្រាស់ពី Database បានទេ៖ ' + err.message);
+        }
     }
 
     window.onload = function() {
@@ -2646,11 +2913,6 @@ function getUnifiedStudents() {
         if (monthlySelectInput) monthlySelectInput.value = today.toISOString().slice(0, 7);
         if (searchSingleDateInput) searchSingleDateInput.valueAsDate = today;
 
-        setTimeout(() => {
-            const btnSkip = document.getElementById('btn-skip');
-            if(btnSkip) btnSkip.style.display = 'inline-block';
-        }, 4000);
-
         if (typeof google !== 'undefined' && google.script && google.script.run) {
             google.script.run
                 .withSuccessHandler(data => {
@@ -2659,9 +2921,7 @@ function getUnifiedStudents() {
                     const prevTT = globalData.timetable;
                     const prevMT = globalData.masterTeachers;
                     globalData = data || {};
-                    // Keep Firebase-edited lists if they exist (don't let Sheet overwrite Admin edits)
                     if (prevST && prevST.length) globalData.subjectTeachers = prevST;
-                    // Homeroom: keep Firebase/previous if sheet empty or shorter
                     if (prevHR && prevHR.length) {
                         const sheetHR = globalData.homeroom || [];
                         if (!sheetHR.length || prevHR.length >= sheetHR.length) {
@@ -2676,8 +2936,8 @@ function getUnifiedStudents() {
                     renderSubjectTeachers();
                     renderTimetable();
                     if (typeof populateSubjectDropdowns === 'function') populateSubjectDropdowns();
-        populateTeacherNameDropdown();
-        renderMasterTeachersList();
+                    populateTeacherNameDropdown();
+                    renderMasterTeachersList();
                 })
                 .withFailureHandler(err => {
                     const statusContainer = document.getElementById('statusContainer');
@@ -2688,90 +2948,28 @@ function getUnifiedStudents() {
                 .getData();
         }
 
-        if(!db) {
+        if (!db || !auth) {
             const loadingText = document.getElementById('loading-text');
             if (loadingText) {
-                loadingText.innerHTML = '⚠️ មិនទាន់ភ្ជាប់ Firebase (ដំណើរការក្នុងមុខងារ Local/Offline)<br><small style="color:#64748b;">សូមបំពេញ <code>firebase-config.js</code> ដើម្បីភ្ជាប់ទិន្នន័យលើ Cloud</small>';
+                loadingText.innerHTML = '❌ មិនអាចតភ្ជាប់ Firebase Auth/Database បានទេ!<br><small style="color:red;">សូមពិនិត្យសេវា Internet របស់អ្នក</small>';
             }
             const btnSkip = document.getElementById('btn-skip');
             if (btnSkip) btnSkip.style.display = 'inline-block';
-            if (typeof initConductEval === 'function') {
-                try { initConductEval(); } catch(e) { console.error('initConductEval error:', e); }
-            }
             return;
         }
 
-        // ចាប់ផ្តើមប្រព័ន្ធវាយតម្លៃឥរិយាបថ/សមត្ថភាព (Merged — លែងជា iframe ទៀតហើយ)
-        if (typeof initConductEval === 'function') {
-            try { initConductEval(); } catch(e) { console.error('initConductEval error:', e); }
-        }
-
-        db.ref().on('value', (snapshot) => {
-            isFirebaseConnected = true;
-            const data = snapshot.val() || {};
-            
-            students = [];
-            if(data.students) {
-                Object.keys(data.students).forEach(key => {
-                    students.push(data.students[key]);
-                });
-            }
-
-            students.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'km'));
-            attendanceData = data.attendance || {};
-
-            // Merge Firebase-saved school data so Admin edits persist after reload
-            if (data.subjectTeachers) {
-                const fbList = Array.isArray(data.subjectTeachers)
-                    ? data.subjectTeachers
-                    : Object.values(data.subjectTeachers);
-                if (!globalData.subjectTeachers) globalData.subjectTeachers = [];
-                // Prefer Firebase list as source of truth for manual edits
-                globalData.subjectTeachers = fbList;
-            }
-            if (data.masterTeachers) {
-                globalData.masterTeachers = Array.isArray(data.masterTeachers)
-                    ? data.masterTeachers
-                    : Object.values(data.masterTeachers);
-            }
-            if (data.homeroom) {
-                globalData.homeroom = Array.isArray(data.homeroom) ? data.homeroom : Object.values(data.homeroom);
-            }
-            if (data.timetable) {
-                globalData.timetable = Array.isArray(data.timetable) ? data.timetable : Object.values(data.timetable);
-            }
-            
-            window.__schemaVersion = data.meta && data.meta.schemaVersion;
-            if (data.settings && data.settings.school) {
-                schoolInfo = { name: data.settings.school.name || '', logo: data.settings.school.logo || '' };
-                saveBrandingCache();
-                applyBranding();
-            }
-            if (data.settings && data.settings.timetable) {
-                applyTimetableSettingsData(data.settings.timetable);
-            }
-            hideLoading();
-            populateStudentDropdown();
-            loadDailyData();
-            renderHome();
-            // Refresh open views if needed
-            if (document.getElementById('tab-data-entry')?.classList.contains('active')) {
-                loadDataEntryForms();
-            }
-            if (document.getElementById('tab-subject-teachers')?.classList.contains('active')) {
-                renderSubjectTeachers();
-            }
-            if (document.getElementById('tab-homeroom')?.classList.contains('active')) {
-                renderHomeroom();
-            }
-            if (document.getElementById('tab-timetable')?.classList.contains('active')) {
-                renderTimetable();
-            }
-        }, (error) => {
-            console.error("Firebase Listen Error:", error);
-            const loadingText = document.getElementById('loading-text');
-            if (loadingText) {
-                loadingText.innerHTML = `<span style="color:red;">❌ បរាជ័យក្នុងការតភ្ជាប់ទៅ Firebase៖</span><br>${error.message}`;
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                loadAuthenticatedUserSession(user);
+            } else {
+                stopRealtimeSync();
+                toggleAdminModeForce(false);
+                hideLoading();
+                goTab('tab-home');
+                const modal = document.getElementById('loginModal');
+                if (modal) modal.style.display = 'flex';
+                showLoginFormPanel();
+                setLoginError('');
             }
         });
     };
@@ -2785,14 +2983,17 @@ function getUnifiedStudents() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function handleLogout() {
+    async function handleLogout() {
         if (!confirm('តើអ្នកចង់ចាកចេញពីប្រព័ន្ធមែនទេ?')) return;
-        const pinEl = document.getElementById('modalPin');
-        if (pinEl) pinEl.value = '';
+        stopRealtimeSync();
         toggleAdminModeForce(false);
         goTab('tab-home');
+        if (auth) {
+            try { await auth.signOut(); } catch (e) { console.error(e); }
+        }
         const modal = document.getElementById('loginModal');
         if (modal) modal.style.display = 'flex';
+        showLoginFormPanel();
     }
 
     function renderHome() {
@@ -2804,8 +3005,9 @@ function getUnifiedStudents() {
             const roleText = userRole === 'teacher'
                 ? 'គ្រូបន្ទុកថ្នាក់ ' + assignedClass
                 : (roleNames[userRole] || userRole);
+            const displayUserName = (currentUserProfile && (currentUserProfile.name || currentUserProfile.email)) ? (' · ' + (currentUserProfile.name || currentUserProfile.email)) : '';
             const roleEl = document.getElementById('home-role-label');
-            if (roleEl) roleEl.textContent = 'ប្រព័ន្ធគ្រប់គ្រងសាលារៀន (' + roleText + ')';
+            if (roleEl) roleEl.textContent = 'ប្រព័ន្ធគ្រប់គ្រងសាលារៀន (' + roleText + displayUserName + ')';
 
             // Greeting + date
             const now = new Date();
@@ -2963,6 +3165,124 @@ function getUnifiedStudents() {
         if (inp) inp.value = schoolInfo.name || '';
         setAdminStatus('');
         updateAdminPreview();
+        onAdminNewUserRoleChange();
+        renderAdminUsersList();
+    }
+
+    function setAuthAdminMsg(msg, type) {
+        const el = document.getElementById('auth-admin-msg');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.className = 'admin-status' + (type ? ' ' + type : '');
+    }
+
+    function onAdminNewUserRoleChange() {
+        const role = document.getElementById('auth-new-role')?.value || 'teacher';
+        const wrap = document.getElementById('auth-new-class-wrap');
+        if (wrap) wrap.style.display = (role === 'teacher') ? 'flex' : 'none';
+    }
+
+    async function adminCreateUserAccount() {
+        if (!isAdmin || !db) return setAuthAdminMsg('🔒 សម្រាប់តែ Admin ប៉ុណ្ណោះ', 'err');
+        const name = (document.getElementById('auth-new-name')?.value || '').trim();
+        const email = (document.getElementById('auth-new-email')?.value || '').trim();
+        const password = document.getElementById('auth-new-password')?.value || '';
+        const role = document.getElementById('auth-new-role')?.value || 'teacher';
+        const cls = role === 'teacher' ? (document.getElementById('auth-new-class')?.value || '7A') : '';
+
+        if (!email || !password) return setAuthAdminMsg('❌ សូមបញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់!', 'err');
+        if (password.length < 6) return setAuthAdminMsg('❌ ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ!', 'err');
+
+        const btn = document.getElementById('auth-create-btn');
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ កំពុងបង្កើត...'; }
+        setAuthAdminMsg('');
+
+        let secondaryApp = null;
+        try {
+            const existing = (firebase.apps || []).find(a => a.name === 'userCreator');
+            secondaryApp = existing || firebase.initializeApp(firebaseConfig, 'userCreator');
+            const cred = await secondaryApp.auth().createUserWithEmailAndPassword(email, password);
+            const newUid = cred.user.uid;
+            const stamp = (firebase.database && firebase.database.ServerValue)
+                ? firebase.database.ServerValue.TIMESTAMP : Date.now();
+            await db.ref('users/' + newUid).set({
+                name: name || email,
+                email: email,
+                role: role,
+                assignedClass: cls,
+                createdAt: stamp
+            });
+            await secondaryApp.auth().signOut();
+
+            document.getElementById('auth-new-name').value = '';
+            document.getElementById('auth-new-email').value = '';
+            document.getElementById('auth-new-password').value = '';
+            setAuthAdminMsg('✅ បង្កើតគណនី ' + email + ' បានជោគជ័យ!', 'ok');
+            renderAdminUsersList();
+        } catch (err) {
+            setAuthAdminMsg('❌ បរាជ័យ៖ ' + (err.message || err), 'err');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    }
+
+    function renderAdminUsersList() {
+        const tbody = document.getElementById('admin-users-tbody');
+        if (!tbody) return;
+        const entries = Object.entries(usersDirectory || {});
+        if (!entries.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="padding:12px; color:#64748b;">មិនទាន់មានគណនីអ្នកប្រើប្រាស់ក្នុងបញ្ជីទេ</td></tr>';
+            return;
+        }
+        const myUid = currentUserProfile ? currentUserProfile.uid : '';
+        tbody.innerHTML = entries.map(([uid, u]) => {
+            const r = u.role || 'teacher';
+            const cls = u.assignedClass || '7A';
+            const isSelf = uid === myUid;
+            return `<tr>
+                <td class="text-left"><strong>${escTtHtml(u.name || '—')}</strong>${isSelf ? ' <span class="badge">អ្នក</span>' : ''}</td>
+                <td class="text-left">${escTtHtml(u.email || '—')}</td>
+                <td>
+                    <select id="user-role-${uid}" style="padding:4px 6px; font-size:0.82rem;" ${isSelf ? 'disabled' : ''} onchange="document.getElementById('user-cls-${uid}').style.display=(this.value==='teacher'?'inline-block':'none')">
+                        <option value="teacher" ${r === 'teacher' ? 'selected' : ''}>គ្រូបន្ទុកថ្នាក់</option>
+                        <option value="director" ${r === 'director' ? 'selected' : ''}>នាយក</option>
+                        <option value="admin" ${r === 'admin' ? 'selected' : ''}>Admin</option>
+                    </select>
+                </td>
+                <td>
+                    <select id="user-cls-${uid}" style="padding:4px 6px; font-size:0.82rem; display:${r === 'teacher' ? 'inline-block' : 'none'};">
+                        ${DEFAULT_CLASSES.map(c => `<option value="${c}" ${cls === c ? 'selected' : ''}>${c}</option>`).join('')}
+                    </select>
+                    ${r !== 'teacher' ? '<span style="color:#94a3b8; font-size:0.8rem;">គ្រប់ថ្នាក់</span>' : ''}
+                </td>
+                <td>
+                    <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+                        <button type="button" class="btn-action" style="padding:4px 8px; font-size:11px; width:auto;" onclick="saveUserRoleChange('${uid}')">💾 រក្សាទុក</button>
+                        ${!isSelf ? `<button type="button" class="btn-action btn-danger" style="padding:4px 8px; font-size:11px; width:auto;" onclick="deleteUserProfile('${uid}', '${escTtHtml(u.email || uid)}')">ដកសិទ្ធិ</button>` : ''}
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function saveUserRoleChange(uid) {
+        if (!isAdmin || !db) return;
+        const role = document.getElementById('user-role-' + uid)?.value || 'teacher';
+        const cls = role === 'teacher' ? (document.getElementById('user-cls-' + uid)?.value || '7A') : '';
+        db.ref('users/' + uid).update({ role: role, assignedClass: cls }, err => {
+            if (err) setAuthAdminMsg('❌ ' + err.message, 'err');
+            else setAuthAdminMsg('✅ បានធ្វើបច្ចុប្បន្នភាពសិទ្ធិអ្នកប្រើប្រាស់!', 'ok');
+        });
+    }
+
+    function deleteUserProfile(uid, label) {
+        if (!isAdmin || !db) return;
+        if (!confirm('ដកសិទ្ធិចូលប្រើប្រាស់របស់ "' + label + '" ពី Database?\n(គណនីនេះនឹងមិនអាចអានឬសរសេរទិន្នន័យសាលាបានទៀតទេ)')) return;
+        db.ref('users/' + uid).remove(err => {
+            if (err) setAuthAdminMsg('❌ ' + err.message, 'err');
+            else setAuthAdminMsg('✅ បានដកសិទ្ធិគណនី ' + label + ' រួចរាល់!', 'ok');
+        });
     }
 
     function resizeLogo(img, type) {
@@ -3039,19 +3359,15 @@ function getUnifiedStudents() {
 
     loadBrandingCache();
     applyBranding();
-    (function () {
-        const pin = document.getElementById('modalPin');
-        if (pin) pin.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
-    })();
 
     // ====================================================================
     // DATA MODEL (schemaVersion 1) — helpers, cascade, checks, JSON import/export
     //   students/<id>                  attendance/<មុខវិជ្ជា_ថ្នាក់_YYYY-MM-DD>/<studentId>
     //   masterTeachers[] subjectTeachers[] homeroom[] timetable[]  (ភ្ជាប់គ្នាដោយ TeacherID)
-    //   conductEval/<studentId>  conductEvalMeta  settings/school  meta/schemaVersion
+    //   conductEval/<studentId>  conductEvalMeta  settings/school  users/<uid>  meta/schemaVersion
     // ====================================================================
     const SCHEMA_VERSION = 1;
-    const DB_NODES = ['meta', 'settings', 'students', 'attendance', 'masterTeachers', 'subjectTeachers', 'homeroom', 'timetable', 'conductEval', 'conductEvalMeta'];
+    const DB_NODES = ['meta', 'settings', 'users', 'students', 'attendance', 'masterTeachers', 'subjectTeachers', 'homeroom', 'timetable', 'conductEval', 'conductEvalMeta'];
     const KH_DAYS = ['ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍', 'អាទិត្យ'];
 
     function cleanForFirebase(v) { return JSON.parse(JSON.stringify(v === undefined ? null : v)); }
@@ -3267,8 +3583,14 @@ function getUnifiedStudents() {
 
     function exportDatabaseJSON() {
         if (!db) return setAdminStatus('❌ មិនទាន់ភ្ជាប់ទៅ Firebase!', 'err');
-        db.ref().once('value').then(snap => {
-            const data = snap.val() || {};
+        const nodesToExport = userRole === 'admin' ? DB_NODES : DB_NODES.filter(n => n !== 'users');
+        Promise.all(nodesToExport.map(node =>
+            db.ref(node).once('value').then(snap => [node, snap.val()])
+        )).then(entries => {
+            const data = {};
+            entries.forEach(([k, v]) => {
+                if (v !== null && v !== undefined) data[k] = v;
+            });
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
@@ -6899,19 +7221,44 @@ function onClassChange(){
   render();
 }
 
+let ceDbListeners = [];
+
+function stopConductEvalSync(){
+  if(db && ceDbListeners.length){
+    ceDbListeners.forEach(item => {
+      try { item.ref.off('value', item.fn); } catch(e) { /* ignore */ }
+    });
+    ceDbListeners = [];
+  }
+}
+
 function initFirebase(){
   const loadingText = document.getElementById('metaSubline');
   if(!db){
     if(loadingText) loadingText.textContent = '❌ មិនអាចទាក់ទង Firebase បានទេ';
     return;
   }
-  db.ref().on('value', (snapshot) => {
-    const data = snapshot.val() || {};
+  stopConductEvalSync();
 
+  const attachCE = (path, handler) => {
+    const ref = db.ref(path);
+    const fn = ref.on('value', (snapshot) => {
+      handler(snapshot.val());
+      populateClassDropdown();
+      applyClassFilter();
+      render();
+    }, (error) => {
+      console.error('Firebase Listen Error (' + path + '):', error);
+      if(loadingText) loadingText.textContent = '❌ បរាជ័យក្នុងការតភ្ជាប់ Firebase៖ ' + error.message;
+    });
+    ceDbListeners.push({ ref, fn });
+  };
+
+  attachCE('students', (val) => {
     allStudentsRaw = [];
-    if(data.students){
-      Object.keys(data.students).forEach(key => {
-        const s = data.students[key];
+    if(val){
+      Object.keys(val).forEach(key => {
+        const s = val[key];
         const name = (s.name || s['ឈ្មោះសិស្ស'] || s['ឈ្មោះ'] || '').toString().trim();
         if(!name) return;
         if((s.status || 'active').toString().toLowerCase() === 'dropped') return;
@@ -6923,23 +7270,23 @@ function initFirebase(){
         });
       });
     }
+  });
 
-    conductEvalData = data.conductEval || {};
+  attachCE('conductEval', (val) => {
+    conductEvalData = val || {};
+  });
 
-    const _schoolNm = ((data.settings && data.settings.school && data.settings.school.name) || '').toString().trim();
-    if(data.conductEvalMeta){
-      state.meta.school = _schoolNm || data.conductEvalMeta.school || state.meta.school;
-      state.meta.year = data.conductEvalMeta.year || state.meta.year;
-    } else if(_schoolNm){
-      state.meta.school = _schoolNm;
+  let ceSchoolNameCache = '';
+  attachCE('settings/school', (val) => {
+    ceSchoolNameCache = ((val && val.name) || '').toString().trim();
+    if(ceSchoolNameCache) state.meta.school = ceSchoolNameCache;
+  });
+
+  attachCE('conductEvalMeta', (val) => {
+    if(val){
+      state.meta.school = ceSchoolNameCache || val.school || state.meta.school;
+      state.meta.year = val.year || state.meta.year;
     }
-
-    populateClassDropdown();
-    applyClassFilter();
-    render();
-  }, (error) => {
-    console.error('Firebase Listen Error:', error);
-    if(loadingText) loadingText.textContent = '❌ បរាជ័យក្នុងការតភ្ជាប់ Firebase៖ ' + error.message;
   });
 }
 
