@@ -1,7 +1,7 @@
 // Service Worker សាមញ្ញ៖ ធ្វើឲ្យ App អាច Install បាន ហើយបើកបានលឿន
 // ប្តូរលេខ version ខាងក្រោម ពេលចង់បង្ខំឲ្យ cache ថ្មី
-const CACHE = 'sotip-shell-v1';
-const SHELL = ['./', './index.html', './manifest.json', './sotip.png'];
+const CACHE = 'sotip-shell-v2';
+const SHELL = ['./', './index.html', './manifest.json', './sotip1.png', './sotip2.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
