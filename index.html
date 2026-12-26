@@ -25,7 +25,7 @@
     <style id="dynamic-print-page"></style>
 
     <!-- PWA Settings -->
-    <meta name="theme-color" content="#4f46e5">
+    <meta name="theme-color" content="#1d4ed8">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/6614/6614679.png">
 
     <style>
@@ -1571,6 +1571,150 @@ tr.row-a { background: #fef2f2 !important; }
 .wp-chk { width: 18px; height: 18px; cursor: pointer; accent-color: #059669; }
 tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
 
+
+/* =====================================================================
+   PRO UI SHELL — Hamburger drawer, sticky topbar, merged-page segments,
+   single-line titles, national motto header. (Loaded last → wins cascade)
+   ===================================================================== */
+:root {
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    --bg: #f1f5f9;
+    --radius: 14px;
+    --sb-w: 264px;
+    --tb-h: 56px;
+    --pad: 24px;
+}
+body { font-size: 15px; -webkit-font-smoothing: antialiased; }
+
+/* ---------- Sidebar (desktop: pinned, collapsible · mobile: drawer) ---------- */
+.sidebar {
+    width: var(--sb-w); padding: 14px 12px; gap: 2px;
+    background: #fff; border-right: 1px solid var(--border); box-shadow: none;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1), visibility 0s;
+}
+.sidebar-brand { padding: 4px 8px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--border); min-width: 0; }
+.sidebar h2 { font-size: .98rem; line-height: 1.35; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-category { font-size: .7rem; letter-spacing: .04em; margin: 14px 0 4px 10px; }
+.nav-btn { width: 100%; min-width: 0; padding: .62rem .8rem; border-radius: 10px; font-size: .9rem; gap: .65rem; text-align: left; }
+.nav-btn:hover { transform: none; background: #eff6ff; color: var(--primary); }
+.nav-btn.active { background: #eff6ff; color: var(--primary-hover); box-shadow: inset 3px 0 0 var(--primary); font-weight: 700; }
+.nav-home, .nav-home.active { background: #f8fafc; color: #334155; box-shadow: none; border: 1px solid var(--border); margin-bottom: 4px; }
+.nav-home:hover { background: #eff6ff; color: var(--primary); }
+.nav-ico { width: 22px; text-align: center; flex-shrink: 0; font-size: 1.05rem; }
+.nav-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+
+.main-content {
+    margin-left: var(--sb-w); width: calc(100% - var(--sb-w)); min-width: 0;
+    padding: 0 var(--pad) 32px;
+    transition: margin-left .28s cubic-bezier(.4, 0, .2, 1), width .28s cubic-bezier(.4, 0, .2, 1);
+}
+body.mode-home .main-content { margin-left: 0; width: 100%; padding-top: 24px; }
+body.mode-home .app-topbar, body.mode-home .gb-bar { display: none !important; }
+.section { max-width: 1480px; margin-left: auto; margin-right: auto; }
+
+@media (min-width: 901px) {
+    body.sidebar-collapsed .sidebar { transform: translateX(-100%); visibility: hidden; transition: transform .28s cubic-bezier(.4, 0, .2, 1), visibility 0s .28s; }
+    body.sidebar-collapsed .main-content { margin-left: 0; width: 100%; }
+}
+
+/* ---------- Top bar ---------- */
+.app-topbar {
+    position: sticky; top: 0; z-index: 40; height: var(--tb-h);
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 calc(var(--pad) * -1) 16px; padding: 0 calc(var(--pad) - 6px);
+    background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--border);
+}
+.tb-icon {
+    width: 40px; height: 40px; border: none; background: transparent; border-radius: 10px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; color: #334155; cursor: pointer; transition: background .15s, color .15s;
+}
+.tb-icon:hover { background: #eff6ff; color: var(--primary); }
+.tb-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-title { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.tb-title small { font-size: .7rem; color: var(--text-muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-title strong { font-size: 1rem; color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-actions { display: flex; gap: 2px; flex-shrink: 0; }
+
+/* ---------- Merged-page segment bar (replaces extra sidebar tabs) ---------- */
+.gb-bar {
+    position: sticky; top: var(--tb-h); z-index: 35; display: flex; gap: 8px;
+    margin: -16px calc(var(--pad) * -1) 16px; padding: 10px var(--pad);
+    background: var(--bg); overflow-x: auto; scrollbar-width: none;
+}
+.gb-bar::-webkit-scrollbar { display: none; }
+.gb-bar[hidden] { display: none !important; }
+.gb-btn {
+    flex: 0 0 auto; border: 1px solid var(--border); background: #fff; color: #475569;
+    padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: .86rem; cursor: pointer; white-space: nowrap; transition: all .15s;
+}
+.gb-btn:hover { border-color: var(--primary); color: var(--primary); }
+.gb-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(29, 78, 216, .28); }
+
+/* ---------- Single-line titles ---------- */
+/* The sticky top bar already shows the page name → hide the duplicate big heading,
+   keep the action buttons / sub-text that live in the same header row. */
+.section-header .section-title { display: none; }
+.section-header:has(> .section-title:only-child) { display: none; }
+.section-header { margin-bottom: 16px; gap: .75rem; }
+.section-header > * { min-width: 0; }
+.section-title {
+    font-size: clamp(1.05rem, 2.4vw, 1.3rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.home-hero-body h2, .home-card h3, .home-logo-text h1, .home-logo-text p {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.home-logo { min-width: 0; }
+.conduct-eval-app .topbar h1, .conduct-eval-app .topbar .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conduct-eval-app .topbar .brand { min-width: 0; }
+
+/* ---------- National motto (always above office / school) ---------- */
+.home-motto { text-align: center; color: #fff; line-height: 1.75; margin: 0 0 16px; }
+.home-motto .m1 { font-size: 13px; }
+.home-motto .m2 { font-size: 11.5px; opacity: .92; }
+.home-motto .m-line { width: 56px; height: 2px; background: rgba(255, 255, 255, .55); margin: 6px auto 0; border-radius: 2px; }
+.home-org { font-size: 11.5px; color: rgba(255, 255, 255, .82); line-height: 1.5; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-org:empty, .login-org:empty { display: none; }
+.login-motto { text-align: center; color: #1e3a8a; line-height: 1.75; margin: 0 0 12px; }
+.login-motto .m1 { font-size: 13px; }
+.login-motto .m2 { font-size: 11.5px; }
+.login-motto .m-line { width: 48px; height: 2px; background: #1e3a8a; margin: 5px auto 0; border-radius: 2px; opacity: .6; }
+.login-org { font-size: 12px; color: #64748b; margin-bottom: 4px; line-height: 1.5; }
+
+/* ---------- Mobile: off-canvas drawer + hamburger ---------- */
+#sidebar-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 55; display: none; }
+@media (max-width: 900px) {
+    :root { --pad: 12px; --tb-h: 54px; }
+    body { display: block; }
+    .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; height: 100%; width: min(84vw, 300px);
+        flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; padding: 14px 12px;
+        transform: translateX(-102%); visibility: hidden; z-index: 60; box-shadow: none;
+        transition: transform .28s cubic-bezier(.4, 0, .2, 1), visibility 0s .28s;
+    }
+    body.sidebar-open .sidebar { transform: none; visibility: visible; box-shadow: 12px 0 40px rgba(15, 23, 42, .25); transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
+    body.sidebar-open #sidebar-backdrop { display: block; }
+    body.sidebar-open { overflow: hidden; }
+    .sidebar h2, .sidebar-brand h2 { display: block; }
+    .sidebar-category { display: block; }
+    .nav-btn { white-space: normal; padding: .72rem .85rem; font-size: .93rem; border-radius: 10px; }
+    .main-content { margin-left: 0; width: 100%; padding: 0 var(--pad) 24px; }
+    .section-title { font-size: 1.02rem; }
+    .section-header { flex-direction: column; align-items: stretch; }
+    .tb-title strong { font-size: .95rem; }
+}
+
+@media print {
+    .app-topbar, .gb-bar, #sidebar-backdrop { display: none !important; }
+}
+
+/* Phone: the floating save bar is the single Save action → hide duplicate buttons */
+@media (max-width: 767px) {
+    #daily-save-top-btn, #daily-save-bottom-btn { display: none !important; }
+}
+
 </style>
 </head>
 <body class="mode-home">
@@ -1579,7 +1723,13 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
 <div id="loginModal" class="login-overlay">
     <div class="login-card">
         <div class="login-logo" id="login-logo">🏫</div>
-        <h2 id="login-school-name">អនុវិទ្យាល័យសូទិព្វ</h2>
+        <div class="login-motto">
+                <div class="m1 official-moul">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                <div class="m2 official-moul">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                <div class="m-line"></div>
+            </div>
+            <div class="login-org" id="login-org-name"></div>
+            <h2 id="login-school-name">អនុវិទ្យាល័យសូទិព្វ</h2>
         <p class="login-sub">ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</p>
 
         <form id="loginForm" class="login-form" onsubmit="event.preventDefault(); handleLogin();">
@@ -1627,54 +1777,78 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <button id="btn-skip" class="btn-action btn-warning" style="display:none; width:auto;" onclick="hideLoading()">⚠️ រំលង (ចូលប្រើប្រាស់ដោយគ្មាន Internet)</button>
 </div>
 
-<!-- Navigation Sidebar (module-aware: shows only the opened module) -->
-<div class="sidebar">
+<!-- Navigation Sidebar (module-aware drawer: shows only the opened module; opened by ☰ in the top bar) -->
+<div id="sidebar-backdrop" onclick="closeSidebar()"></div>
+<div class="sidebar" id="app-sidebar">
     <div class="sidebar-brand">
         <div class="brand-icon" id="brand-icon">🏫</div>
         <h2 id="brand-name">អនុវិទ្យាល័យសូទិព្វ</h2>
     </div>
 
-    <button class="nav-btn nav-home" onclick="switchTab('tab-home', this)">🏠 ត្រឡប់ទៅទំព័រដើម</button>
+    <button class="nav-btn nav-home" onclick="switchTab('tab-home', this)"><span class="nav-ico">🏠</span><span class="nav-txt">ទំព័រដើម</span></button>
 
     <div class="sidebar-category" data-module="attendance">វត្តមានសិស្ស</div>
-    <button class="nav-btn" data-module="attendance" onclick="switchTab('tab-att-dashboard', this)">📊 ផ្ទាំងតាមដានវត្តមាន <span id="nav-alert-badge" class="att-streak-badge"></span></button>
-    <button class="nav-btn" data-module="attendance" onclick="switchTab('tab-daily', this)">✅ ស្រង់វត្តមានប្រចាំថ្ងៃ</button>
-    <button class="nav-btn" data-module="attendance" onclick="switchTab('tab-att-weekly', this)">📅 របាយការណ៍សប្តាហ៍ (នាយក)</button>
-    <button class="nav-btn" data-module="attendance" onclick="switchTab('tab-monthly', this)">📋 បញ្ជីប្រចាំខែ</button>
-    <button class="nav-btn" data-module="attendance" onclick="switchTab('tab-search', this)">🔍 ស្វែងរកវត្តមាន</button>
-    <button class="nav-btn" data-module="attendance" id="btn-nav-students-manage" onclick="switchTab('tab-students-manage', this)">👥 គ្រប់គ្រងបញ្ជីឈ្មោះ</button>
+    <button class="nav-btn" data-module="attendance" onclick="switchTab('tab-daily', this)"><span class="nav-ico">✅</span><span class="nav-txt">ស្រង់វត្តមាន</span></button>
+    <button class="nav-btn" data-module="attendance" data-tabs="tab-att-dashboard tab-att-weekly" onclick="switchTab('tab-att-dashboard', this)"><span class="nav-ico">📊</span><span class="nav-txt">ផ្ទាំងតាមដាន</span><span id="nav-alert-badge" class="att-streak-badge"></span></button>
+    <button class="nav-btn" data-module="attendance" data-tabs="tab-monthly tab-search" onclick="switchTab('tab-monthly', this)"><span class="nav-ico">📋</span><span class="nav-txt">របាយការណ៍ និងស្វែងរក</span></button>
+    <button class="nav-btn" data-module="attendance" id="btn-nav-students-manage" onclick="switchTab('tab-students-manage', this)"><span class="nav-ico">👥</span><span class="nav-txt">បញ្ជីឈ្មោះសិស្ស</span></button>
 
     <div class="sidebar-category" data-module="class">បន្ទុកថ្នាក់</div>
-    <button class="nav-btn" data-module="class" onclick="switchTab('tab-contacts', this)">🎓 ទំនាក់ទំនងអាណាព្យាបាល</button>
-    <button class="nav-btn" data-module="class" id="btn-nav-homeroom" onclick="switchTab('tab-homeroom', this)">👨‍🏫 គ្រូបន្ទុកថ្នាក់</button>
-    <button class="nav-btn" data-module="class" onclick="switchTab('tab-subject-teachers', this)">📚 គ្រូបង្រៀន</button>
-    <button class="nav-btn" data-module="class" onclick="switchTab('tab-timetable', this)">📅 កាលវិភាគ</button>
+    <button class="nav-btn" data-module="class" data-tabs="tab-contacts tab-homeroom tab-subject-teachers" onclick="switchTab('tab-contacts', this)"><span class="nav-ico">🎓</span><span class="nav-txt">ទំនាក់ទំនង</span></button>
+    <button class="nav-btn" data-module="class" onclick="switchTab('tab-timetable', this)"><span class="nav-ico">📅</span><span class="nav-txt">កាលវិភាគ</span></button>
 
     <div class="sidebar-category" data-module="extra">ប្រព័ន្ធបន្ថែម</div>
-    <button class="nav-btn" data-module="extra" id="btn-nav-conduct-eval" onclick="switchTab('tab-conduct-eval', this)">🌟 វាយតម្លៃឥរិយាបថ/សមត្ថភាព</button>
-    <button class="nav-btn" data-module="extra" id="btn-nav-15plus5" onclick="switchTab('tab-15plus5', this)">📋 តារាង ១៥ បូក ៥</button>
+    <button class="nav-btn" data-module="extra" id="btn-nav-conduct-eval" onclick="switchTab('tab-conduct-eval', this)"><span class="nav-ico">🌟</span><span class="nav-txt">វាយតម្លៃឥរិយាបថ/សមត្ថភាព</span></button>
+    <button class="nav-btn" data-module="extra" id="btn-nav-15plus5" onclick="switchTab('tab-15plus5', this)"><span class="nav-ico">📋</span><span class="nav-txt">តារាង ១៥ បូក ៥</span></button>
 
-    <div class="sidebar-category" data-module="workplan">ផែនការការងារ SLP</div>
-    <button class="nav-btn" data-module="workplan" id="btn-nav-workplan" onclick="switchTab('tab-workplan', this)">📑 ផែនការការងារគ្រូ (MoEYS SLP)</button>
+    <div class="sidebar-category" data-module="workplan">ផែនការការងារ</div>
+    <button class="nav-btn" data-module="workplan" id="btn-nav-workplan" onclick="switchTab('tab-workplan', this)"><span class="nav-ico">📑</span><span class="nav-txt">ផែនការ MoEYS SLP</span></button>
 
     <div class="sidebar-category admin-only" data-module="admin">Admin</div>
-    <button class="nav-btn admin-only" data-module="admin" id="btn-nav-admin" onclick="switchTab('tab-admin', this)">🏫 ព័ត៌មានសាលា &amp; ទិន្នន័យ</button>
-    <button class="nav-btn admin-only" data-module="admin" id="btn-nav-data-entry" onclick="switchTab('tab-data-entry', this)">📝 បំពេញទិន្នន័យ</button>
+    <button class="nav-btn admin-only" data-module="admin" id="btn-nav-admin" onclick="switchTab('tab-admin', this)"><span class="nav-ico">🏫</span><span class="nav-txt">ព័ត៌មានសាលា និងទិន្នន័យ</span></button>
+    <button class="nav-btn admin-only" data-module="admin" id="btn-nav-data-entry" onclick="switchTab('tab-data-entry', this)"><span class="nav-ico">📝</span><span class="nav-txt">បំពេញទិន្នន័យ</span></button>
 </div>
 
 <!-- Main Content Area -->
 <div class="main-content">
+    <!-- Sticky top bar: ☰ opens the menu, shows where you are, quick Home / Logout -->
+    <header class="app-topbar" id="app-topbar">
+        <button type="button" class="tb-icon" id="btn-menu" onclick="toggleSidebar()" aria-label="បើក/បិទម៉ឺនុយ" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="tb-title">
+            <small id="tb-module"></small>
+            <strong id="tb-page"></strong>
+        </div>
+        <div class="tb-actions">
+            <button type="button" class="tb-icon" onclick="goTab('tab-home')" aria-label="ទំព័រដើម" title="ទំព័រដើម">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+            </button>
+            <button type="button" class="tb-icon" onclick="handleLogout()" aria-label="ចាកចេញ" title="ចាកចេញ">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="gb-bar" id="group-bar" hidden></div>
+
     <div id="statusContainer"></div>
 
     <!-- HOME DASHBOARD (Modern UI) -->
     <div id="tab-home" class="section active">
         <div class="home-hero">
+            <div class="home-motto">
+                <div class="m1 official-moul">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                <div class="m2 official-moul">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                <div class="m-line"></div>
+            </div>
             <div class="home-hero-top">
                 <div class="home-logo">
                     <div class="home-logo-icon" id="home-logo-icon">
                         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
                     </div>
                     <div class="home-logo-text">
+                        <div class="home-org" id="home-dept-name"></div>
+                        <div class="home-org" id="home-office-name"></div>
                         <h1 id="home-school-name">អនុវិទ្យាល័យសូទិព្វ</h1>
                         <p id="home-role-label">ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</p>
                     </div>
@@ -1687,7 +1861,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
 
             <div class="home-hero-body">
                 <div class="home-eyebrow" id="home-greeting">សូមស្វាគមន៍</div>
-                <h2>សូមស្វាគមន៍មកកាន់<br>ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</h2>
+                <h2>ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</h2>
                 <div class="home-eyebrow" id="home-date"></div>
             </div>
 
@@ -1761,7 +1935,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
 
     <!-- TAB ADMIN: School identity (Logo + Name) -->
     <div id="tab-admin" class="section">
-        <div class="section-header"><h3 class="section-title">🏫 ព័ត៌មានសាលា (Admin)</h3></div>
+        <div class="section-header"><h3 class="section-title">🏫 ព័ត៌មានសាលា</h3></div>
 
         <div class="admin-grid">
             <div class="admin-card">
@@ -1780,6 +1954,11 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
                 <div class="form-group admin-name-group">
                     <label for="admin-school-name">ឈ្មោះសាលា</label>
                     <input type="text" id="admin-school-name" placeholder="ឧ. អនុវិទ្យាល័យសូទិព្វ" oninput="updateAdminPreview()">
+                </div>
+
+                <div class="form-group admin-name-group">
+                    <label for="admin-dept-name">មន្ទីរអប់រំ យុវជន និងកីឡា (ខេត្ត/រាជធានី — មិនបំពេញក៏បាន)</label>
+                    <input type="text" id="admin-dept-name" placeholder="ឧ. មន្ទីរអប់រំ យុវជន និងកីឡា ខេត្តព្រៃវែង">
                 </div>
 
                 <div class="form-group admin-name-group">
@@ -1877,7 +2056,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <!-- TAB 0: ATTENDANCE ANALYTICS DASHBOARD -->
     <div id="tab-att-dashboard" class="section">
         <div class="section-header">
-            <h3 class="section-title">📊 ផ្ទាំងតាមដានវត្តមាន &amp; សញ្ញាអាសន្នអវត្តមានជាប់គ្នា</h3>
+            <h3 class="section-title">📊 ផ្ទាំងតាមដានវត្តមាន</h3>
             <div class="export-bar">
                 <button type="button" class="btn-export btn-pdf" onclick="exportReport('dashboard','pdf')">📄 PDF</button>
                 <button type="button" class="btn-export btn-excel" onclick="exportReport('dashboard','excel')">📊 Excel</button>
@@ -1966,7 +2145,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <!-- TAB 1: DAILY ENTRY (Upgraded Segmented Controls + Live Counters) -->
     <div id="tab-daily" class="section">
         <div class="section-header">
-            <h3 class="section-title">✅ ស្រង់វត្តមានសិស្សប្រចាំថ្ងៃ</h3>
+            <h3 class="section-title">✅ ស្រង់វត្តមានប្រចាំថ្ងៃ</h3>
             <div class="export-bar">
                 <button type="button" class="btn-export btn-pdf" onclick="exportReport('daily','pdf')">📄 PDF</button>
                 <button type="button" class="btn-export btn-excel" onclick="exportReport('daily','excel')">📊 Excel</button>
@@ -2039,14 +2218,14 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
             </table>
         </div>
         <div style="margin-top:8px;">
-            <button type="button" class="btn-action" onclick="saveDailyAttendance()">💾 រក្សាទុកវត្តមានថ្ងៃនេះ</button>
+            <button type="button" class="btn-action" id="daily-save-bottom-btn" onclick="saveDailyAttendance()">💾 រក្សាទុកវត្តមានថ្ងៃនេះ</button>
         </div>
     </div>
 
     <!-- TAB 1B: PRINCIPAL WEEKLY REPORT -->
     <div id="tab-att-weekly" class="section">
         <div class="section-header">
-            <h3 class="section-title">📅 របាយការណ៍វត្តមានតាមសប្តាហ៍ (នាយក)</h3>
+            <h3 class="section-title">📅 របាយការណ៍សប្តាហ៍</h3>
             <div class="export-bar">
                 <button type="button" class="btn-export btn-pdf" onclick="exportReport('weekly','pdf')">📄 PDF</button>
                 <button type="button" class="btn-export btn-excel" onclick="exportReport('weekly','excel')">📊 Excel</button>
@@ -2161,7 +2340,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
 
     <!-- TAB 3: SEARCH (Upgraded ALL subjects/classes + 4-format Export) -->
     <div id="tab-search" class="section">
-        <div class="section-header"><h3 class="section-title">🔍 ស្វែងរក និងតាមដានវត្តមានសិស្ស</h3></div>
+        <div class="section-header"><h3 class="section-title">🔍 ស្វែងរកវត្តមាន</h3></div>
         
         <div class="search-card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -2267,7 +2446,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
         <div class="section-header">
             <div>
                 <h3 class="section-title">
-                    👥 គ្រប់គ្រងបញ្ជីឈ្មោះសិស្ស <span id="admin-indicator" style="font-size: 11px; color: #16a34a; display: none;">(Admin Mode)</span>
+                    👥 បញ្ជីឈ្មោះសិស្ស <span id="admin-indicator" style="font-size: 11px; color: #16a34a; display: none;">(Admin Mode)</span>
                 </h3>
                 <div id="manage-class-summary" style="font-size:0.82rem; color:var(--text-muted); margin-top:3px;"></div>
             </div>
@@ -2354,7 +2533,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <!-- TAB 5: CONTACTS -->
     <div id="tab-contacts" class="section">
         <div class="section-header">
-            <h3 class="section-title">លេខទំនាក់ទំនងអាណាព្យាបាលសិស្ស</h3>
+            <h3 class="section-title">🎓 អាណាព្យាបាលសិស្ស</h3>
             <div class="select-wrapper-group">
                 <select id="studentSelect" class="select-box" onchange="renderStudents()">
                     <option value="ALL">-- បង្ហាញសិស្សទាំងអស់ --</option>
@@ -2366,14 +2545,14 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
 
     <!-- TAB 6: HOMEROOM TEACHER -->
     <div id="tab-homeroom" class="section">
-        <div class="section-header"><h3 class="section-title">ព័ត៌មានគ្រូបន្ទុកថ្នាក់</h3></div>
+        <div class="section-header"><h3 class="section-title">👨‍🏫 គ្រូបន្ទុកថ្នាក់</h3></div>
         <div id="homeroomContainer" class="card-grid"></div>
     </div>
 
     <!-- TAB 7: SUBJECT TEACHERS -->
     <div id="tab-subject-teachers" class="section">
         <div class="section-header">
-            <h3 class="section-title">ទំនាក់ទំនងគ្រូបង្រៀនតាមមុខវិជ្ជា</h3>
+            <h3 class="section-title">📚 គ្រូបង្រៀនតាមមុខវិជ្ជា</h3>
             <div class="select-wrapper-group">
                 <select id="subjectTeacherClassFilter" class="select-box" onchange="renderSubjectTeachers()">
                     <option value="ALL">-- បង្ហាញគ្រប់ថ្នាក់ --</option>
@@ -2393,7 +2572,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <div id="tab-timetable" class="section">
         <div class="section-header" style="margin-bottom: 0.9rem;">
             <div>
-                <h3 class="section-title">📅 ប្រព័ន្ធគ្រប់គ្រងកាលវិភាគសិក្សា</h3>
+                <h3 class="section-title">📅 កាលវិភាគសិក្សា</h3>
                 <div id="tt-subtitle" style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">កាលវិភាគស្តង់ដារ ប្រចាំសប្តាហ៍ និងប្រចាំថ្ងៃ</div>
             </div>
             <div class="tt-actions-bar">
@@ -2528,7 +2707,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <!-- TAB 9: ADMIN DATA ENTRY -->
     <div id="tab-data-entry" class="section">
         <div class="section-header">
-            <h3 class="section-title">📝 បំពេញទិន្នន័យសាលា (Admin)</h3>
+            <h3 class="section-title">📝 បំពេញទិន្នន័យសាលា</h3>
         </div>
 
         <div class="control-panel">
@@ -2821,7 +3000,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <div id="tab-15plus5" class="section">
         <div class="section-header">
             <div>
-                <h3 class="section-title">📋 ប្រព័ន្ធគ្រប់គ្រងទិន្នន័យ តារាង ១៥ បូក ៥</h3>
+                <h3 class="section-title">📋 តារាង ១៥ បូក ៥</h3>
                 <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">២០ ក្រុមត្រួតពិនិត្យសិស្ស (១៥ អំពីសិស្ស + ៥ អំពីគ្រូ) · ភ្ជាប់បញ្ជីសិស្ស &amp; Firebase ស្វ័យប្រវត្តិ</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -2858,7 +3037,7 @@ tr.wp-done-row { background: #f0fdf4 !important; opacity: 0.92; }
     <div id="tab-workplan" class="section">
         <div class="section-header">
             <div>
-                <h3 class="section-title">📑 ផែនការការងារគ្រូបង្រៀន និងគ្រូបន្ទុក (MoEYS SLP &amp; សាលាគំរូ)</h3>
+                <h3 class="section-title">📑 ផែនការការងារ SLP</h3>
                 <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">តាមដានកិច្ចការស្នូល ៥ កម្រិត (៣១២ ប្រអប់ធីក) និងបញ្ជីឯកសារគោល — រក្សាទុកស្វ័យប្រវត្តិលើ Cloud</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -3498,6 +3677,7 @@ function getUnifiedStudents() {
                 schoolInfo = {
                     name: val.school.name || '',
                     logo: val.school.logo || '',
+                    departmentName: val.school.departmentName || '',
                     officeName: val.school.officeName || '',
                     principalName: val.school.principalName || ''
                 };
@@ -3641,8 +3821,7 @@ function getUnifiedStudents() {
     // HOME DASHBOARD — render stats, role label, card visibility, navigation
     // ====================================================================
     function goTab(tabId) {
-        const btn = document.querySelector(".nav-btn[onclick*=\"'" + tabId + "'\"]");
-        switchTab(tabId, btn);
+        switchTab(tabId, navBtnForTab(tabId));
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -3738,7 +3917,7 @@ function getUnifiedStudents() {
     }
 
     function moduleOfTab(tabId) {
-        const b = document.querySelector(".sidebar .nav-btn[onclick*=\"'" + tabId + "'\"]");
+        const b = navBtnForTab(tabId);
         return b ? b.dataset.module : null;
     }
 
@@ -3763,7 +3942,7 @@ function getUnifiedStudents() {
     // SCHOOL BRANDING (Logo + Name) — stored in Firebase: settings/school
     // ====================================================================
     const DEFAULT_SCHOOL_NAME = 'អនុវិទ្យាល័យសូទិព្វ';
-    let schoolInfo = { name: '', logo: '', officeName: '', principalName: '' };
+    let schoolInfo = { name: '', logo: '', departmentName: '', officeName: '', principalName: '' };
     let adminLogoDraft = '';
 
     function isValidLogo(l) {
@@ -3794,12 +3973,18 @@ function getUnifiedStudents() {
         });
         ['home-logo-icon', 'brand-icon', 'login-logo'].forEach(id => setLogoEl(document.getElementById(id), schoolInfo.logo));
         document.title = name + ' | ប្រព័ន្ធគ្រប់គ្រងសាលារៀន';
+        const dept = (schoolInfo.departmentName || '').trim();
+        const office = (schoolInfo.officeName || '').trim();
+        const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+        setT('home-dept-name', dept);
+        setT('home-office-name', office);
+        setT('login-org-name', [dept, office].filter(Boolean).join(' • '));
     }
 
     function loadBrandingCache() {
         try {
             const c = JSON.parse(localStorage.getItem('schoolBranding') || 'null');
-            if (c) schoolInfo = { name: c.name || '', logo: c.logo || '', officeName: c.officeName || '', principalName: c.principalName || '' };
+            if (c) schoolInfo = { name: c.name || '', logo: c.logo || '', departmentName: c.departmentName || '', officeName: c.officeName || '', principalName: c.principalName || '' };
         } catch (e) { /* storage may be unavailable */ }
     }
     function saveBrandingCache() {
@@ -3828,6 +4013,8 @@ function getUnifiedStudents() {
         if (inp) inp.value = schoolInfo.name || '';
         const offInp = document.getElementById('admin-office-name');
         if (offInp) offInp.value = schoolInfo.officeName || '';
+        const deptInp = document.getElementById('admin-dept-name');
+        if (deptInp) deptInp.value = schoolInfo.departmentName || '';
         const priInp = document.getElementById('admin-principal-name');
         if (priInp) priInp.value = schoolInfo.principalName || '';
         setAdminStatus('');
@@ -4005,6 +4192,7 @@ function getUnifiedStudents() {
         if (!isAdmin) { setAdminStatus('🔒 សម្រាប់តែ Admin ប៉ុណ្ណោះ', 'err'); return; }
         const name = ((document.getElementById('admin-school-name') || {}).value || '').trim();
         const officeName = ((document.getElementById('admin-office-name') || {}).value || '').trim();
+        const departmentName = ((document.getElementById('admin-dept-name') || {}).value || '').trim();
         const principalName = ((document.getElementById('admin-principal-name') || {}).value || '').trim();
         const btn = document.getElementById('admin-save-btn');
         const original = btn.innerHTML;
@@ -4012,13 +4200,13 @@ function getUnifiedStudents() {
         btn.disabled = true;
         const stamp = (typeof firebase !== 'undefined' && firebase.database && firebase.database.ServerValue)
             ? firebase.database.ServerValue.TIMESTAMP : Date.now();
-        db.ref('settings/school').set({ name: name, officeName: officeName, principalName: principalName, logo: adminLogoDraft || '', updatedAt: stamp }, function (err) {
+        db.ref('settings/school').set({ name: name, departmentName: departmentName, officeName: officeName, principalName: principalName, logo: adminLogoDraft || '', updatedAt: stamp }, function (err) {
             btn.innerHTML = original;
             btn.disabled = false;
             if (err) {
                 setAdminStatus('❌ រក្សាទុកមិនបាន៖ ' + err.message, 'err');
             } else {
-                schoolInfo = { name: name, officeName: officeName, principalName: principalName, logo: adminLogoDraft || '' };
+                schoolInfo = { name: name, departmentName: departmentName, officeName: officeName, principalName: principalName, logo: adminLogoDraft || '' };
                 saveBrandingCache();
                 applyBranding();
                 setAdminStatus('✅ រក្សាទុកបានជោគជ័យ!', 'ok');
@@ -4366,6 +4554,128 @@ function getUnifiedStudents() {
         reader.readAsText(file);
     }
 
+    // ====================================================================
+    // PRO UI SHELL — hamburger drawer, top bar, merged-page segments
+    // ====================================================================
+    // Pages that used to be separate sidebar tabs are now ONE menu item with
+    // a segment bar on top (each segment still maps to its original section).
+    const TAB_GROUPS = [
+        [['tab-att-dashboard', '📊 ស្ថិតិ និងជូនដំណឹង'], ['tab-att-weekly', '📅 របាយការណ៍សប្តាហ៍']],
+        [['tab-monthly', '📋 បញ្ជីប្រចាំខែ'], ['tab-search', '🔍 ស្វែងរក']],
+        [['tab-contacts', '🎓 អាណាព្យាបាល'], ['tab-homeroom', '👨‍🏫 គ្រូបន្ទុកថ្នាក់'], ['tab-subject-teachers', '📚 គ្រូបង្រៀន']]
+    ];
+
+    function groupOfTab(tabId) {
+        return TAB_GROUPS.find(g => g.some(it => it[0] === tabId)) || null;
+    }
+
+    function segAllowed(tabId) {
+        if (tabId === 'tab-homeroom' && typeof userRole !== 'undefined' && userRole === 'teacher') return false;
+        return true;
+    }
+
+    function navBtnForTab(tabId) {
+        return document.querySelector('.sidebar .nav-btn[onclick*="\'' + tabId + '\'"]')
+            || document.querySelector('.sidebar .nav-btn[data-tabs~="' + tabId + '"]');
+    }
+
+    function stripLeadingEmoji(s) {
+        return String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    }
+
+    function updateTopbar(tabId) {
+        const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        const mod = moduleOfTab(tabId);
+        const cat = mod ? document.querySelector('.sidebar-category[data-module="' + mod + '"]') : null;
+        setText('tb-module', cat ? cat.textContent.trim() : '');
+        let label = '';
+        const g = groupOfTab(tabId);
+        if (g) {
+            const it = g.find(x => x[0] === tabId);
+            label = it ? stripLeadingEmoji(it[1]) : '';
+        } else {
+            const b = navBtnForTab(tabId);
+            const t = b ? b.querySelector('.nav-txt') : null;
+            label = t ? t.textContent.trim() : '';
+        }
+        setText('tb-page', label);
+    }
+
+    function renderGroupBar(tabId) {
+        const bar = document.getElementById('group-bar');
+        if (!bar) return;
+        const g = groupOfTab(tabId);
+        const items = g ? g.filter(it => segAllowed(it[0])) : [];
+        if (items.length < 2) { bar.hidden = true; bar.innerHTML = ''; return; }
+        bar.hidden = false;
+        bar.innerHTML = items.map(it =>
+            '<button type="button" class="gb-btn' + (it[0] === tabId ? ' active' : '') + '" onclick="goTab(\'' + it[0] + '\')">' + it[1] + '</button>'
+        ).join('');
+    }
+
+    function isMobileNav() { return window.innerWidth <= 900; }
+
+    function syncMenuAria() {
+        const btn = document.getElementById('btn-menu');
+        if (!btn) return;
+        const b = document.body;
+        const open = isMobileNav() ? b.classList.contains('sidebar-open') : !b.classList.contains('sidebar-collapsed');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function toggleSidebar() {
+        const b = document.body;
+        if (isMobileNav()) {
+            b.classList.toggle('sidebar-open');
+        } else {
+            b.classList.toggle('sidebar-collapsed');
+            try { localStorage.setItem('sotip_sb_collapsed', b.classList.contains('sidebar-collapsed') ? '1' : '0'); } catch (e) { /* ignore */ }
+        }
+        syncMenuAria();
+    }
+
+    function closeSidebar() {
+        if (document.body.classList.contains('sidebar-open')) {
+            document.body.classList.remove('sidebar-open');
+            syncMenuAria();
+        }
+    }
+
+    (function initSidebarState() {
+        try { if (localStorage.getItem('sotip_sb_collapsed') === '1') document.body.classList.add('sidebar-collapsed'); } catch (e) { /* ignore */ }
+        window.addEventListener('resize', () => {
+            if (!isMobileNav()) document.body.classList.remove('sidebar-open');
+            syncMenuAria();
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+        syncMenuAria();
+    })();
+
+    // Official letterhead — National motto is ALWAYS the top-most block,
+    // followed by Department → Office → School.
+    function buildOfficialLetterheadHtml(schoolOverride) {
+        const dept = (schoolInfo.departmentName || '').trim();
+        const office = (schoolInfo.officeName || '').trim() || 'ការិយាល័យអប់រំ យុវជន និងកីឡា';
+        const school = (schoolOverride || '').trim() || (schoolInfo.name || '').trim() || DEFAULT_SCHOOL_NAME;
+        const logo = isValidLogo(schoolInfo.logo)
+            ? `<img src="${schoolInfo.logo}" alt="" style="width:46px;height:46px;object-fit:contain;margin-right:10px;flex-shrink:0;">` : '';
+        const orgLines = [];
+        if (dept) orgLines.push(`<div style="font-weight:700;">${escTtHtml(dept)}</div>`);
+        orgLines.push(`<div style="font-weight:700;">${escTtHtml(office)}</div>`);
+        orgLines.push(`<div style="font-weight:800;color:#1e3a8a;">${escTtHtml(school)}</div>`);
+        return `
+            <div class="official-letterhead" style="margin-bottom:10px;">
+                <div style="text-align:center;line-height:1.8;">
+                    <div class="official-moul" style="font-size:0.95rem;color:#0f172a;">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                    <div class="official-moul" style="font-size:0.85rem;color:#0f172a;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                    <div style="width:64px;border-top:2px solid #0f172a;margin:4px auto 0;"></div>
+                </div>
+                <div style="display:flex;align-items:center;margin-top:8px;font-size:0.82rem;line-height:1.7;text-align:left;">
+                    ${logo}<div>${orgLines.join('')}</div>
+                </div>
+            </div>`;
+    }
+
     function switchTab(tabId, btn) {
         if (tabId === 'tab-data-entry' && window.innerWidth <= 900) {
             alert('📵 ទំព័រ "បំពេញទិន្នន័យ" អាចប្រើបានតែលើកុំព្យូទ័រប៉ុណ្ណោះ។ សូមប្រើកុំព្យូទ័រដើម្បីបំពេញទិន្នន័យ។');
@@ -4377,7 +4687,11 @@ function getUnifiedStudents() {
         
         const targetSection = document.getElementById(tabId);
         if (targetSection) targetSection.classList.add('active');
-        if (btn) btn.classList.add('active');
+        const navBtn = navBtnForTab(tabId) || btn;
+        if (navBtn) navBtn.classList.add('active');
+        updateTopbar(tabId);
+        renderGroupBar(tabId);
+        closeSidebar();
 
         document.body.classList.toggle('on-daily-tab', tabId === 'tab-daily');
         if(tabId === 'tab-home') renderHome();
@@ -4814,19 +5128,7 @@ function getUnifiedStudents() {
     }
 
     function buildOfficialKhmerHeaderHtml(title, subtitle) {
-        const schoolName = (schoolInfo.name || '').trim() || DEFAULT_SCHOOL_NAME;
-        const officeName = (schoolInfo.officeName || '').trim() || 'ការិយាល័យអប់រំ យុវជន និងកីឡា';
-        return `
-            <div class="official-paper-header">
-                <div style="font-size:0.82rem; line-height:1.6;">
-                    <div style="font-weight:700;">${escTtHtml(officeName)}</div>
-                    <div style="font-weight:800; color:#1e3a8a;">${escTtHtml(schoolName)}</div>
-                </div>
-                <div style="text-align:center; line-height:1.6;">
-                    <div class="official-moul" style="font-size:0.88rem; color:#0f172a;">ព្រះរាជាណាចក្រកម្ពុជា</div>
-                    <div style="font-weight:700; font-size:0.8rem;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
-                </div>
-            </div>
+        return buildOfficialLetterheadHtml() + `
             <div style="text-align:center; margin-bottom:10px;">
                 <div style="font-size:1.05rem; font-weight:800; color:#1e3a8a;">${escTtHtml(title)}</div>
                 <div style="font-size:0.82rem; color:#475569; margin-top:2px;">${escTtHtml(subtitle)}</div>
@@ -7244,19 +7546,7 @@ function renderStudents() {
         });
 
         printArea.innerHTML = `
-            <div class="tt-print-head">
-                <div class="tt-print-school">
-                    ${logoHtml}
-                    <div>
-                        <div style="font-size:12px; font-weight:800;">${escTtHtml(schoolName)}</div>
-                        <div style="font-size:10px; color:#475569;">ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</div>
-                    </div>
-                </div>
-                <div class="tt-print-motto">
-                    ព្រះរាជាណាចក្រកម្ពុជា<br>
-                    ជាតិ សាសនា ព្រះមហាក្សត្រ
-                </div>
-            </div>
+            ${buildOfficialLetterheadHtml()}
             <div class="tt-print-title">
                 <h2>${escTtHtml(titleText)}</h2>
                 <p>ឆ្នាំសិក្សា ${escTtHtml(year)}${!isTeacherView ? ' · គ្រូបន្ទុកថ្នាក់៖ ' + escTtHtml(hrName) : ''} · សរុប ${scoped.length} ម៉ោង/សប្តាហ៍</p>
@@ -9951,7 +10241,7 @@ function buildReportPage(student){
   return `
     <div class="page">
       <div class="report-head">
-        <div class="school">${state.meta.school}</div>
+        ${buildOfficialLetterheadHtml(state.meta.school)}
         <div class="title">ឧបករណ៍វាយតម្លៃពិន្ទុចរិយាសម្បទា និងបំណិនសម្បទារបស់សិស្ស</div>
         <div class="year">ថ្នាក់ទី ${state.className} — ឆ្នាំសិក្សា ${state.meta.year}</div>
       </div>
